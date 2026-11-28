@@ -1,22 +1,12 @@
 /**
- * Move list in figurine notation. Layout is RTL (move number on the right),
- * while each move is an isolated LTR run so "Nxe5+" never gets reordered.
+ * Move list in Hebrew figurine notation (♘×ה5+). RTL layout: move number on the right,
+ * then White's move, then Black's.
  */
 import { useEffect, useRef } from 'react';
 import type { Move } from 'chess.js';
-import { moveRows, tokenizeSan } from '../../core/chess/notation';
+import { moveRows } from '../../core/chess/notation';
 import type { Color } from '../../core/chess/game';
-import { PieceIcon } from './PieceIcon';
-
-export function SanView({ san, color }: { san: string; color: Color }) {
-  return (
-    <bdi dir="ltr" className="san">
-      {tokenizeSan(san).map((t, i) => (
-        <span key={i}>{t.piece && <PieceIcon piece={t.piece} color={color} />}{t.text}</span>
-      ))}
-    </bdi>
-  );
-}
+import { MoveText } from './Notation';
 
 interface Props {
   moves: readonly Move[];
@@ -40,9 +30,8 @@ export function MoveList({ moves, startFen, current, onSelect }: Props) {
         className={`move-cell${c.ply === current ? ' active' : ''}`}
         onClick={() => onSelect(c.ply)}
         aria-current={c.ply === current ? 'step' : undefined}
-        aria-label={`מהלך ${c.ply}`}
-      >
-        <SanView san={c.m.san} color={color} />
+              >
+        <MoveText san={c.m.san} color={color} />
       </button>
     ) : <span className="move-cell empty">{color === 'w' ? '…' : ''}</span>;
 

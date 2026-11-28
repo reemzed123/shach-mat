@@ -11,6 +11,7 @@ import { GameSession } from '../../core/chess/game';
 import { COLOR_NAME_HE, resultText } from '../../core/chess/notation';
 import { LAB_POSITIONS } from '../../content/labPositions';
 import { useSettings } from '../../app/settings';
+import { RichText } from '../components/RichText';
 
 export function BoardLab() {
   const { game, view, act, replace } = useGame();
@@ -86,6 +87,7 @@ export function BoardLab() {
           onMove={onMove}
           coordinates={settings.coordinates}
           theme={settings.boardTheme}
+          pieceSet={settings.pieceSet}
         />
         <nav className="nav-controls" aria-label="ניווט במהלכים">
           <button className="btn icon-btn" onClick={() => act(g => g.toStart())} disabled={view.ply === 0} aria-label="להתחלה" title="להתחלה"><Icon name="first" /></button>
@@ -110,7 +112,7 @@ export function BoardLab() {
             {positionId === '' && <option value="">עמדה שנטענה</option>}
             {LAB_POSITIONS.map(p => <option key={p.id} value={p.id}>{p.title}</option>)}
           </select>
-          {position && <p className="hint-text">{position.hint}</p>}
+          {position && <p className="hint-text"><RichText text={position.hint} /></p>}
         </div>
 
         {message && <p className={`msg msg-${message.kind}`} role="alert">{message.text}</p>}

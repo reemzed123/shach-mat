@@ -1,26 +1,6 @@
-/**
- * Notation helpers. Move text is kept in standard SAN internally; the UI turns
- * the piece letter into a piece icon ("figurine notation") so that the notation
- * is language-neutral and readable for children.
- */
+/** Hebrew names and texts for pieces, colours and game results. Move display lives in hebrew.ts. */
 import type { PieceSymbol } from 'chess.js';
 import type { Color, GameResult } from './game';
-
-export interface SanToken { piece?: PieceSymbol; text: string }
-
-/** Splits "Nxe5+" into { piece: 'n', text: 'xe5+' }; "e8=Q" into text + promotion piece. */
-export function tokenizeSan(san: string): SanToken[] {
-  const tokens: SanToken[] = [];
-  let rest = san;
-  const lead = /^[KQRBN]/.exec(rest);
-  if (lead) { tokens.push({ piece: lead[0].toLowerCase() as PieceSymbol, text: '' }); rest = rest.slice(1); }
-  const promo = /=([QRBN])/.exec(rest);
-  if (promo) {
-    tokens.push({ text: rest.slice(0, promo.index) + '=' });
-    tokens.push({ piece: promo[1].toLowerCase() as PieceSymbol, text: rest.slice(promo.index + 2) });
-  } else tokens.push({ text: rest });
-  return tokens.filter(t => t.piece || t.text);
-}
 
 export const PIECE_NAME_HE: Record<PieceSymbol, string> = {
   k: 'מלך', q: 'מלכה', r: 'צריח', b: 'רץ', n: 'פרש', p: 'רגלי',

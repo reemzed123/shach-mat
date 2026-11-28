@@ -1,12 +1,14 @@
 /** User preferences (per device). Progress data will live in IndexedDB (storage module). */
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
+import type { PieceSetId } from '../ui/board/pieceSets';
 
 export type BoardTheme = 'classic' | 'green' | 'blue' | 'contrast';
 export type ColorScheme = 'system' | 'light' | 'dark';
 
 export interface Settings {
   boardTheme: BoardTheme;
+  pieceSet: PieceSetId;
   coordinates: boolean;
   colorScheme: ColorScheme;
   speech: boolean;
@@ -22,11 +24,12 @@ const safeStorage = createJSONStorage(() => {
 export const useSettings = create<Settings>()(persist(
   set => ({
     boardTheme: 'classic',
+    pieceSet: 'celtic',
     coordinates: true,
     colorScheme: 'system',
     speech: true,
     speechRate: 0.9,
     set: patch => set(patch),
   }),
-  { name: 'chess-academy.settings', storage: safeStorage, version: 1 },
+  { name: 'chess-academy.settings', storage: safeStorage, version: 2, migrate: s => ({ pieceSet: 'celtic', ...(s as object) }) as Settings },
 ));

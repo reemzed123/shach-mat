@@ -3,14 +3,16 @@ import { href, useRoute } from './router';
 import { useSettings } from './settings';
 import { Home } from '../ui/screens/Home';
 import { BoardLab } from '../ui/screens/BoardLab';
+import { Play } from '../ui/screens/Play';
 import { Settings } from '../ui/screens/Settings';
 import { About } from '../ui/screens/About';
 import { Icon } from '../ui/components/Icon';
-import { PIECE_IMG } from '../ui/board/pieceImages';
+import { pieceUrl } from '../ui/board/pieceSets';
 
 export function App() {
   const route = useRoute();
   const scheme = useSettings(s => s.colorScheme);
+  const pieceSet = useSettings(s => s.pieceSet);
   useEffect(() => {
     if (scheme === 'system') document.documentElement.removeAttribute('data-theme');
     else document.documentElement.setAttribute('data-theme', scheme);
@@ -21,7 +23,7 @@ export function App() {
     <div className="app">
       <header className="topbar">
         <a href={href('home')} className="brand" aria-label="אקדמיית שחמט – מסך הבית">
-          <img src={PIECE_IMG.wn} alt="" width={32} height={32} />
+          <img src={pieceUrl(pieceSet, 'w', 'n')} alt="" width={34} height={34} />
           <span>אקדמיית שחמט</span>
         </a>
         <nav className="topnav" aria-label="ניווט ראשי">
@@ -33,6 +35,7 @@ export function App() {
       <main className="main">
         {route.name === 'home' && <Home />}
         {route.name === 'board' && <BoardLab />}
+        {route.name === 'play' && <Play />}
         {route.name === 'settings' && <Settings />}
         {route.name === 'about' && <About />}
       </main>

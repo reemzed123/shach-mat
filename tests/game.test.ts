@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GameSession, InvalidPositionError } from '../src/core/chess/game';
-import { moveRows, tokenizeSan } from '../src/core/chess/notation';
+import { moveRows } from '../src/core/chess/notation';
 
 const play = (g: GameSession, ...moves: string[]) => moves.forEach(m => expect(g.play(m), m).not.toBeNull());
 
@@ -181,11 +181,6 @@ describe('PGN', () => {
 });
 
 describe('notation', () => {
-  it('tokenizes SAN for figurine display', () => {
-    expect(tokenizeSan('Nxe5+')).toEqual([{ piece: 'n', text: '' }, { text: 'xe5+' }]);
-    expect(tokenizeSan('exd8=Q#')).toEqual([{ text: 'exd8=' }, { piece: 'q', text: '#' }]);
-    expect(tokenizeSan('O-O')).toEqual([{ text: 'O-O' }]);
-  });
   it('builds move rows when black moves first', () => {
     const rows = moveRows(['a', 'b', 'c'], 'b', 10);
     expect(rows).toEqual([

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useSettings, type BoardTheme, type ColorScheme } from '../../app/settings';
 import { getHebrewVoices, speak, speechSupported, type VoiceInfo } from '../../platform/speech';
 import { Board } from '../board/Board';
+import { PIECE_SETS, pieceUrl } from '../board/pieceSets';
 
 const THEMES: { id: BoardTheme; name: string }[] = [
   { id: 'classic', name: 'עץ קלאסי' },
@@ -31,14 +32,26 @@ export function Settings() {
         <div className="theme-grid" role="radiogroup" aria-label="ערכת צבעים ללוח">
           {THEMES.map(t => (
             <button key={t.id} role="radio" aria-checked={s.boardTheme === t.id} className={`theme-option${s.boardTheme === t.id ? ' selected' : ''}`} onClick={() => s.set({ boardTheme: t.id })}>
-              <div className="theme-preview"><Board fen={PREVIEW_FEN} turnColor="black" theme={t.id} coordinates={false} /></div>
+              <div className="theme-preview"><Board fen={PREVIEW_FEN} turnColor="black" theme={t.id} pieceSet={s.pieceSet} coordinates={false} /></div>
               <span>{t.name}</span>
+            </button>
+          ))}
+        </div>
+        <h2 className="sub-title">עיצוב הכלים</h2>
+        <div className="pieceset-grid" role="radiogroup" aria-label="עיצוב הכלים">
+          {PIECE_SETS.map(p => (
+            <button key={p.id} role="radio" aria-checked={s.pieceSet === p.id} className={`pieceset-option${s.pieceSet === p.id ? ' selected' : ''}`} onClick={() => s.set({ pieceSet: p.id })}>
+              <span className="pieceset-row">
+                {(['k', 'q', 'n'] as const).map(r => <img key={r} src={pieceUrl(p.id, 'w', r)} alt="" />)}
+                {(['k', 'q', 'n'] as const).map(r => <img key={'b' + r} src={pieceUrl(p.id, 'b', r)} alt="" />)}
+              </span>
+              <span>{p.name}</span>
             </button>
           ))}
         </div>
         <label className="toggle">
           <input type="checkbox" checked={s.coordinates} onChange={e => s.set({ coordinates: e.target.checked })} />
-          הצג אותיות ומספרים על הלוח (a–h, 1–8)
+          הצג אותיות ומספרים סביב הלוח (א–ח, 1–8)
         </label>
       </section>
 

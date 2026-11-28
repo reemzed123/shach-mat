@@ -20,6 +20,10 @@ src/core/      לוגיקה טהורה ללא ממשק (chess, engine, analysis,
 src/content/   תוכן כנתונים (שיעורים, תרגילים, עמדות) – מתרחב בלי לשנות קוד
 src/ui/        לוח, רכיבים ומסכים
 src/platform/  שירותי דפדפן (הקראה קולית)
+public/pieces/ ערכות כלים (SVG)
+public/engine/ Stockfish WASM – מועתק אוטומטית מ-node_modules לפני dev/build
+docs/          מסמכי תכנון ומדידות (למשל engine-strength.md)
+tools/         סקריפטים לניסויים (מדידת רמות המנוע)
 src/app/       מעטפת, ניתוב והגדרות
 tests/         בדיקות Vitest
 ```
