@@ -1,0 +1,78 @@
+import { useEffect, useState } from 'react';
+import { useSettings, type BoardTheme, type ColorScheme } from '../../app/settings';
+import { getHebrewVoices, speak, speechSupported, type VoiceInfo } from '../../platform/speech';
+import { Board } from '../board/Board';
+
+const THEMES: { id: BoardTheme; name: string }[] = [
+  { id: 'classic', name: 'עץ קלאסי' },
+  { id: 'green', name: 'ירוק' },
+  { id: 'blue', name: 'כחול' },
+  { id: 'contrast', name: 'ניגודיות גבוהה' },
+];
+const PREVIEW_FEN = 'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3';
+
+export function Settings() {
+  const s = useSettings();
+  const [voice, setVoice] = useState<VoiceInfo | null>(null);
+  const [speechMsg, setSpeechMsg] = useState('');
+  useEffect(() => { getHebrewVoices().then(setVoice); }, []);
+
+  const testVoice = async () => {
+    const ok = await speak('שלום! אני המורה שלך לשחמט. בוא נלמד יחד איך זז הפרש.', s.speechRate);
+    setSpeechMsg(ok ? '' : 'לא נמצא במכשיר הזה קול בעברית. ההסברים יוצגו כטקסט בלבד.');
+  };
+
+  return (
+    <div className="settings page-narrow">
+      <h1>הגדרות</h1>
+
+      <section className="card">
+        <h2>ערכת צבעים ללוח</h2>
+        <div className="theme-grid" role="radiogroup" aria-label="ערכת צבעים ללוח">
+          {THEMES.map(t => (
+            <button key={t.id} role="radio" aria-checked={s.boardTheme === t.id} className={`theme-option${s.boardTheme === t.id ? ' selected' : ''}`} onClick={() => s.set({ boardTheme: t.id })}>
+              <div className="theme-preview"><Board fen={PREVIEW_FEN} turnColor="black" theme={t.id} coordinates={false} /></div>
+              <span>{t.name}</span>
+            </button>
+          ))}
+        </div>
+        <label className="toggle">
+          <input type="checkbox" checked={s.coordinates} onChange={e => s.set({ coordinates: e.target.checked })} />
+          הצג אותיות ומספרים על הלוח (a–h, 1–8)
+        </label>
+      </section>
+
+      <section className="card">
+        <h2>מראה</h2>
+        <div className="segmented" role="radiogroup" aria-label="מצב תצוגה">
+          {([['system', 'לפי המכשיר'], ['light', 'בהיר'], ['dark', 'כהה']] as [ColorScheme, string][]).map(([id, name]) => (
+            <button key={id} role="radio" aria-checked={s.colorScheme === id} className={s.colorScheme === id ? 'selected' : ''} onClick={() => s.set({ colorScheme: id })}>{name}</button>
+          ))}
+        </div>
+      </section>
+
+      <section className="card">
+        <h2>הקראה קולית</h2>
+        {!speechSupported() ? (
+          <p className="muted">הדפדפן הזה אינו תומך בהקראה. ההסברים יוצגו כטקסט.</p>
+        ) : (
+          <>
+            <label className="toggle">
+              <input type="checkbox" checked={s.speech} onChange={e => s.set({ speech: e.target.checked })} />
+              הקרא את ההסברים בקול (מומלץ לילדים צעירים)
+            </label>
+            <label className="field-label" htmlFor="rate">מהירות הקראה</label>
+            <input id="rate" type="range" min={0.6} max={1.2} step={0.05} value={s.speechRate} onChange={e => s.set({ speechRate: Number(e.target.value) })} />
+            <p className="muted">
+              {voice === null ? 'בודק קולות זמינים…' : voice.available
+                ? `נמצא קול בעברית: ${voice.voice!.name}${voice.voice!.localService ? ' (פועל גם ללא אינטרנט)' : ' (ייתכן שדורש אינטרנט)'}`
+                : 'לא נמצא קול בעברית במכשיר הזה.'}
+            </p>
+            <button className="btn" onClick={testVoice} disabled={!voice?.available}>השמע דוגמה</button>
+            {speechMsg && <p className="msg msg-error">{speechMsg}</p>}
+          </>
+        )}
+      </section>
+    </div>
+  );
+}

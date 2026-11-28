@@ -1,0 +1,61 @@
+/* Board container. The board is always LTR: a1 stays bottom-left from White's view. */
+.board-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  direction: ltr;
+  user-select: none;
+  touch-action: none;
+}
+.board-wrap .board { width: 100%; height: 100%; }
+.board-wrap .cg-wrap { width: 100%; height: 100%; border-radius: 6px; overflow: hidden; box-shadow: var(--shadow-board); }
+
+/* Themes – checkerboard via conic gradient (top-left = light, a1 = dark). */
+.board-wrap cg-board {
+  background-color: var(--sq-light);
+  background-image: repeating-conic-gradient(var(--sq-dark) 0 25%, var(--sq-light) 0 50%);
+  background-size: 25% 25%;
+}
+.theme-classic { --sq-light: #f0d9b5; --sq-dark: #b58863; --coord-light: #f0d9b5; --coord-dark: #946f51; }
+.theme-green   { --sq-light: #eeeed2; --sq-dark: #769656; --coord-light: #eeeed2; --coord-dark: #5f7d42; }
+.theme-blue    { --sq-light: #dee3e6; --sq-dark: #8ca2ad; --coord-light: #dee3e6; --coord-dark: #6b8592; }
+/* High-contrast, colour-blind friendly (blue/orange axis, strong luminance gap) */
+.theme-contrast { --sq-light: #fdf6e3; --sq-dark: #5b6b8c; --coord-light: #fdf6e3; --coord-dark: #3e4b66; }
+
+/* Coordinates drawn inside the edge squares, lowercase (a–h), coloured to contrast with the square under them.
+   With White at the bottom, a1 is dark, so odd children (a, 1) sit on dark squares; flipped for Black. */
+.board-wrap .cg-wrap coords { font-family: var(--font); font-weight: 700; font-size: clamp(9px, 1.7vw, 13px); opacity: 1; z-index: 3; }
+.board-wrap .cg-wrap coords.files { bottom: 0; left: 0; height: auto; text-transform: none; text-align: end; }
+.board-wrap .cg-wrap coords.files coord { flex: 1 1 0; padding-inline-end: 3px; line-height: 1.3; }
+.board-wrap .cg-wrap coords.ranks { left: 2px; top: 0; width: auto; }
+.board-wrap .cg-wrap coords.ranks coord { flex: 1 1 0; transform: none; line-height: 1.4; }
+.board-wrap coords coord:nth-child(odd) { color: var(--coord-light); }
+.board-wrap coords coord:nth-child(even) { color: var(--coord-dark); }
+.board-wrap coords.black coord:nth-child(odd) { color: var(--coord-dark); }
+.board-wrap coords.black coord:nth-child(even) { color: var(--coord-light); }
+
+/* Interaction squares */
+.board-wrap cg-board square.last-move { background-color: rgba(155, 199, 0, 0.42); }
+.board-wrap cg-board square.selected { background-color: rgba(20, 85, 30, 0.5); }
+.board-wrap cg-board square.move-dest { background: radial-gradient(rgba(20, 85, 30, 0.5) 22%, transparent 0); }
+.board-wrap cg-board square.oc.move-dest { background: radial-gradient(transparent 0%, transparent 79%, rgba(20, 85, 30, 0.45) 80%); }
+.board-wrap cg-board square.move-dest:hover { background: rgba(20, 85, 30, 0.3); }
+.board-wrap cg-board square.check { background: radial-gradient(ellipse at center, rgba(255, 0, 0, 1) 0%, rgba(231, 0, 0, 1) 25%, rgba(169, 0, 0, 0) 89%, rgba(158, 0, 0, 0) 100%); }
+
+/* Semantic highlights used by lessons and the tutor */
+.board-wrap cg-board square.hl-threat { background-color: rgba(220, 38, 38, 0.45); }
+.board-wrap cg-board square.hl-target { background-color: rgba(22, 163, 74, 0.45); }
+.board-wrap cg-board square.hl-info   { background-color: rgba(37, 99, 235, 0.40); }
+.board-wrap cg-board square.hl-focus  { background-color: rgba(234, 179, 8, 0.50); }
+
+/* Promotion dialog */
+.promo-overlay {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  background: rgba(0, 0, 0, 0.45); z-index: 10; border-radius: 6px;
+}
+.promo-box { background: var(--surface); color: var(--text); border-radius: 14px; padding: 16px; width: min(92%, 380px); text-align: center; box-shadow: var(--shadow-lg); }
+.promo-title { margin: 0 0 12px; font-weight: 600; }
+.promo-choices { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
+.promo-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; border: 2px solid var(--border); border-radius: 10px; background: var(--surface-2); color: var(--text); cursor: pointer; font: inherit; font-size: 14px; }
+.promo-btn:hover, .promo-btn:focus-visible { border-color: var(--accent); outline: none; }
+.promo-btn img { width: 100%; max-width: 64px; aspect-ratio: 1; }
