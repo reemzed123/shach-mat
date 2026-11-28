@@ -18,6 +18,7 @@ import { LEVELS, chooseEngineMove, type LevelId } from '../../core/engine/streng
 import { uciToMove, winPercent } from '../../core/engine/uci';
 import { hangingPieces, material } from '../../core/analysis/safety';
 import { speak, stopSpeaking } from '../../platform/speech';
+import { useLevel } from '../../core/progress/store';
 import { richTextToSpeech } from '../../core/chess/richTextSpeech';
 
 type SideChoice = 'w' | 'b' | 'random';
@@ -42,7 +43,7 @@ export function Play() {
 
 function SetupScreen({ resume, onStart, onDiscard }: { resume: Saved | null; onStart: (s: GameSetup) => void; onDiscard: () => void }) {
   const [side, setSide] = useState<SideChoice>('w');
-  const [level, setLevel] = useState<LevelId>(1);
+  const [level, setLevel] = useState<LevelId>(useLevel());
   const [teacher, setTeacher] = useState(true);
   const [startId, setStartId] = useState('start');
   const [fen, setFen] = useState('');

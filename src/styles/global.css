@@ -188,3 +188,79 @@ a.area-card:hover { transform: translateY(-2px); border-color: var(--accent); }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
 .credits li { margin-bottom: 4px; }
+
+/* ===== Home: level & continue ===== */
+.level-card.highlight { border: 2px solid var(--accent); }
+.level-grid.compact { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+.continue-card { display: flex; align-items: center; gap: 14px; text-decoration: none; color: var(--text); border: 2px solid var(--accent); }
+.continue-card:hover { background: var(--accent-soft); }
+.continue-arrow { margin-inline-start: auto; font-size: 1.6rem; color: var(--accent); }
+
+/* ===== Courses ===== */
+.back-link { display: inline-block; margin-bottom: 8px; color: var(--muted); text-decoration: none; font-weight: 600; }
+.back-link:hover { color: var(--accent-strong); }
+.lesson-path { list-style: none; padding: 0; margin: 16px 0; display: grid; gap: 10px; }
+.lesson-card a { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); color: var(--text); text-decoration: none; }
+.lesson-card a:hover { border-color: var(--accent); }
+.lesson-card.done a { background: var(--ok-soft); }
+.lesson-num { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 800; }
+.lesson-card.done .lesson-num { background: var(--ok); }
+.lesson-icon { flex: none; width: 48px; height: 48px; }
+.lesson-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.lesson-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 2px; }
+.badge-info { background: var(--accent-soft); color: var(--accent-strong); }
+.badge-warn { background: #fff3dc; color: var(--warn); }
+.badge-error { background: var(--error-soft); color: var(--error); }
+.stars span { color: var(--border); }
+.stars span.on { color: #f5b301; }
+.stars.small { font-size: 1.05rem; letter-spacing: 1px; }
+
+/* ===== Lesson player ===== */
+.main-lesson { padding-top: 8px; }
+.lesson-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-bottom: 10px; }
+.lesson-head h1 { margin: 0; font-size: clamp(1.2rem, 3vw, 1.6rem); }
+.lesson-head .back-link { margin: 0; }
+.step-dots { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 0; margin-inline-start: auto; }
+.step-dots button { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--border); background: var(--surface); padding: 0; cursor: pointer; }
+.step-dots li.task button { border-radius: 3px; }
+.step-dots li.done button { background: var(--ok); border-color: var(--ok); }
+.step-dots li.current button { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.study-layout.no-board { grid-template-columns: minmax(0, 720px); justify-content: center; }
+.lesson-panel { gap: 14px; }
+.step-title { margin: 0; font-size: 1.15rem; color: var(--accent-strong); }
+.lesson-text { position: relative; font-size: 1.12rem; line-height: 1.7; white-space: pre-line; padding-inline-end: 34px; }
+.speak-btn { position: absolute; inset-inline-end: -6px; top: -6px; min-height: 36px; min-width: 36px; padding: 2px; }
+.feedback { position: relative; padding: 10px 12px; padding-inline-end: 40px; border-radius: 12px; font-size: 1.05rem; line-height: 1.6; }
+.feedback-ok { background: var(--ok-soft); color: var(--ok); border-inline-start: 4px solid var(--ok); }
+.feedback-error { background: var(--error-soft); color: var(--error); border-inline-start: 4px solid var(--error); }
+.feedback-info { background: var(--accent-soft); color: var(--accent-strong); border-inline-start: 4px solid var(--accent); }
+.feedback .speak-btn { top: 2px; inset-inline-end: 2px; }
+.lesson-footer { display: flex; align-items: center; gap: 8px; margin-top: auto; padding-top: 6px; border-top: 1px solid var(--border); }
+.lesson-footer .btn-primary { margin-inline-start: auto; }
+.step-count { color: var(--muted); font-variant-numeric: tabular-nums; font-size: .9rem; }
+.task-hint { margin: 0; color: var(--muted); font-size: .95rem; }
+.demo-controls { display: flex; flex-wrap: wrap; gap: 6px; }
+.demo-controls .btn-primary { flex: 1; }
+.choices { display: grid; gap: 8px; }
+.choice { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px 14px; border: 2px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; font-size: 1.05rem; text-align: start; cursor: pointer; }
+.choice:hover:not(:disabled) { border-color: var(--accent); }
+.choice.right { border-color: var(--ok); background: var(--ok-soft); }
+.choice.wrong { border-color: var(--error); background: var(--error-soft); }
+.choice.selected { border-color: var(--accent); }
+.choice:disabled { opacity: .55; cursor: default; }
+.collect-score { margin: 0; font-size: 1.2rem; font-weight: 700; }
+.plan-eval { padding: 10px 14px; border-radius: 12px; border-inline-start: 4px solid; }
+.plan-eval h3 { font-size: .95rem; margin: 10px 0 2px; }
+.plan-eval ul { margin: 0; padding-inline-start: 1.2em; }
+.plan-eval p { margin: 4px 0; }
+.plan-ok { background: var(--ok-soft); border-color: var(--ok); }
+.plan-info { background: var(--accent-soft); border-color: var(--accent); }
+.plan-warn { background: #fff3dc; border-color: var(--warn); }
+.plan-error { background: var(--error-soft); border-color: var(--error); }
+:root[data-theme="dark"] .plan-warn, :root[data-theme="dark"] .badge-warn { background: #3a2c12; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .plan-warn, :root:not([data-theme="light"]) .badge-warn { background: #3a2c12; } }
+
+/* ===== Completion ===== */
+.completion-card { text-align: center; padding: 28px 18px; }
+.completion-card .stars { font-size: 3rem; margin: 0; letter-spacing: 6px; }
+.field-row.center { justify-content: center; }

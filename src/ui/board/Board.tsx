@@ -20,18 +20,11 @@ import './board.css';
 import { PIECE_NAME_HE } from '../../core/chess/notation';
 import { FILES_HE } from '../../core/chess/hebrew';
 import { pieceUrl, usePieceSetCss, type PieceSetId } from './pieceSets';
+import type { BoardMarks } from '../../core/chess/marks';
 
 export type BoardColor = 'white' | 'black';
 export type Promo = 'q' | 'r' | 'b' | 'n';
-export type MarkColor = 'green' | 'red' | 'blue' | 'yellow';
-
-/** Visual marks on the board. Kept small and semantic so lessons can describe them in data. */
-export interface BoardMarks {
-  arrows?: { from: string; to: string; color?: MarkColor }[];
-  circles?: { square: string; color?: MarkColor }[];
-  /** Square highlight classes: 'threat' (red), 'target' (green), 'info' (blue), 'focus' (yellow). */
-  squares?: { square: string; kind: 'threat' | 'target' | 'info' | 'focus' }[];
-}
+export type { BoardMarks, MarkColor } from '../../core/chess/marks';
 
 export interface BoardProps {
   fen: string;
@@ -48,15 +41,21 @@ export interface BoardProps {
   pieceSet?: PieceSetId;
   isPromotion?: (from: string, to: string) => boolean;
   onMove?: (from: string, to: string, promotion?: Promo) => void;
+  /** Square click (for "click the square" tasks). Enables selection even on a view-only board. */
+  onSquareClick?: (square: string) => void;
   /** Accessible description of the position for screen readers. */
   label?: string;
 }
+
+/** A golden star drawn in the 100×100 box of a square (mini-game targets). */
+const STAR_SVG = '<path d="M50 14l10.6 21.5 23.7 3.4-17.1 16.7 4 23.6L50 68 28.8 79.2l4-23.6L15.7 38.9l23.7-3.4z" fill="#f5b301" stroke="#8a5a00" stroke-width="3" stroke-linejoin="round" opacity="0.95"/>';
 
 function toShapes(marks: BoardMarks | undefined): DrawShape[] {
   if (!marks) return [];
   const shapes: DrawShape[] = [];
   for (const a of marks.arrows ?? []) shapes.push({ orig: a.from as Key, dest: a.to as Key, brush: a.color ?? 'green' });
   for (const c of marks.circles ?? []) shapes.push({ orig: c.square as Key, brush: c.color ?? 'green' });
+  for (const sq of marks.stars ?? []) shapes.push({ orig: sq as Key, customSvg: { html: STAR_SVG } });
   return shapes;
 }
 
@@ -94,7 +93,7 @@ export function Board(props: BoardProps) {
       },
       premovable: { enabled: false },
       draggable: { enabled: movable !== 'none', showGhost: true },
-      selectable: { enabled: movable !== 'none' },
+      selectable: { enabled: movable !== 'none' || !!p.onSquareClick },
       drawable: { enabled: true, visible: true, autoShapes: toShapes(p.marks) },
     };
   };
@@ -105,6 +104,7 @@ export function Board(props: BoardProps) {
     const initial = config(latest.current);
     const cg = Chessground(el.current, {
       ...initial,
+      events: { select: key => latest.current.onSquareClick?.(key) },
       movable: {
         ...initial.movable,
         events: {
@@ -152,7 +152,7 @@ export function Board(props: BoardProps) {
     <div className={`board-frame theme-${props.theme ?? 'classic'}${showCoords ? ' with-coords' : ''}`} dir="ltr">
       {showCoords && fileRow('top')}
       {showCoords && rankCol('left')}
-      <div className={`board-wrap pieces-${pieceSet}`} role="application" aria-label={props.label ?? 'לוח שחמט'}>
+      <div className={`board-wrap pieces-${pieceSet}`} role="application" aria-label={props.label ?? "לוח שחמט"} data-fen={props.fen}>
         <div ref={el} className="board" />
         {promo && (
           <div className="promo-overlay" dir="rtl" role="dialog" aria-label="בחר כלי לקידום">

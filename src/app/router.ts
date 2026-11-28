@@ -1,17 +1,22 @@
 /** Minimal hash router – keeps the app a static, offline-friendly bundle. */
 import { useSyncExternalStore } from 'react';
 
-export type Route = { name: 'home' } | { name: 'board' } | { name: 'play' } | { name: 'settings' } | { name: 'about' };
+export type Route =
+  | { name: 'home' } | { name: 'board' } | { name: 'play' } | { name: 'settings' } | { name: 'about' }
+  | { name: 'course'; id: string }
+  | { name: 'lesson'; id: string; step: number };
 
-function parse(hash: string): Route {
-  const path = hash.replace(/^#\/?/, '');
-  switch (path) {
+export function parse(hash: string): Route {
+  const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
+  switch (parts[0]) {
     case 'board': return { name: 'board' };
     case 'play': return { name: 'play' };
     case 'settings': return { name: 'settings' };
     case 'about': return { name: 'about' };
-    default: return { name: 'home' };
+    case 'learn': if (parts[1]) return { name: 'course', id: parts[1] }; break;
+    case 'lesson': if (parts[1]) return { name: 'lesson', id: parts[1], step: Math.max(0, Number(parts[2]) || 0) }; break;
   }
+  return { name: 'home' };
 }
 
 const subscribe = (cb: () => void) => { window.addEventListener('hashchange', cb); return () => window.removeEventListener('hashchange', cb); };
@@ -21,4 +26,4 @@ export function useRoute(): Route {
   return parse(hash);
 }
 
-export const href = (r: Route['name']) => (r === 'home' ? '#/' : `#/${r}`);
+export const href = (r: 'home' | 'board' | 'play' | 'settings' | 'about') => (r === 'home' ? '#/' : `#/${r}`);

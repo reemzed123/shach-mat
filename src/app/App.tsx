@@ -4,6 +4,8 @@ import { useSettings } from './settings';
 import { Home } from '../ui/screens/Home';
 import { BoardLab } from '../ui/screens/BoardLab';
 import { Play } from '../ui/screens/Play';
+import { CourseScreen } from '../ui/screens/CourseScreen';
+import { LessonScreen } from '../ui/screens/LessonScreen';
 import { Settings } from '../ui/screens/Settings';
 import { About } from '../ui/screens/About';
 import { Icon } from '../ui/components/Icon';
@@ -18,6 +20,7 @@ export function App() {
     else document.documentElement.setAttribute('data-theme', scheme);
   }, [scheme]);
   useEffect(() => { window.scrollTo(0, 0); }, [route.name]);
+  const isLesson = route.name === 'lesson';
 
   return (
     <div className="app">
@@ -32,10 +35,12 @@ export function App() {
           <a href={href('about')} aria-current={route.name === 'about' ? 'page' : undefined}><Icon name="info" /><span>אודות</span></a>
         </nav>
       </header>
-      <main className="main">
+      <main className={`main${isLesson ? ' main-lesson' : ''}`}>
         {route.name === 'home' && <Home />}
         {route.name === 'board' && <BoardLab />}
         {route.name === 'play' && <Play />}
+        {route.name === 'course' && <CourseScreen id={route.id} />}
+        {route.name === 'lesson' && <LessonScreen id={route.id} step={route.step} />}
         {route.name === 'settings' && <Settings />}
         {route.name === 'about' && <About />}
       </main>
