@@ -10,7 +10,7 @@ import { RichText } from '../components/RichText';
 import { MoveText } from '../components/Notation';
 import { useSettings } from '../../app/settings';
 import { GameSession } from '../../core/chess/game';
-import { useLevel } from '../../core/progress/store';
+import { useLevel, useProgress } from '../../core/progress/store';
 import { getTutorEngine, reviewGame, type GameReview } from '../../core/tutor/review';
 import { explainReview } from '../../core/tutor/explain';
 import type { Finding, MoveReview, Quality } from '../../core/tutor/classify';
@@ -73,13 +73,14 @@ function ReviewRun({ source }: { source: Source }) {
   const [result, setResult] = useState<GameReview | null>(null);
   const [ply, setPly] = useState<number | null>(null);
   const cancelled = useRef(false);
+  const recordReview = useProgress(s => s.recordReview);
 
   useEffect(() => {
     cancelled.current = false;
     reviewGame(getTutorEngine(), source.startFen, source.moves, source.sides, 11, (done, total) => setProgress({ done, total }), () => cancelled.current)
-      .then(r => { if (!cancelled.current) setResult(r); });
+      .then(r => { if (!cancelled.current) { setResult(r); recordReview(); } });
     return () => { cancelled.current = true; getTutorEngine().stop(); };
-  }, [source]);
+  }, [source]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const session = useMemo(() => {
     const g = new GameSession({ fen: source.startFen });

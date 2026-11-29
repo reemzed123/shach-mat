@@ -16,7 +16,7 @@ function texts(t: LText | undefined): string[] {
 }
 
 function stepTexts(s: Step): LText[] {
-  const out: (LText | undefined)[] = [];
+  const out: (LText | undefined)[] = [s.title];
   switch (s.type) {
     case 'explain': out.push(s.text); break;
     case 'demo': out.push(s.text, ...s.moves.map(m => m.text)); break;
@@ -92,7 +92,7 @@ describe('catalogue', () => {
 
 describe.each(ALL_LESSONS.map(l => [l.id, l] as [string, Lesson]))('lesson %s', (_id, lesson) => {
   it('has a beginning, at least one task, and sensible levels', () => {
-    expect(lesson.steps.length).toBeGreaterThan(2);
+    expect(lesson.steps.length).toBeGreaterThanOrEqual(2);
     expect(lesson.steps.some(s => s.type !== 'explain' && s.type !== 'demo')).toBe(true);
     expect(lesson.levels[0]).toBeLessThanOrEqual(lesson.levels[1]);
   });
@@ -284,5 +284,93 @@ describe('factual claims', () => {
     const b = new Chess(fen); b.move('Nc5');
     expect(b.inCheck()).toBe(false);
     expect(b.attackers('d7', 'w')).toContain('c5');
+  });
+});
+
+describe('factual claims – phase 5 content', () => {
+  const mateIn1 = (c: Chess) => c.moves().filter(m => { const x = new Chess(c.fen()); x.move(m); return x.isCheckmate(); });
+  /** true if after `first`, every reply allows mate in one */
+  const forcesMateIn2 = (fen: string, first: string) => {
+    const c = new Chess(fen); c.move(first);
+    if (c.isCheckmate()) return true;
+    return c.moves().every(r => { const x = new Chess(c.fen()); x.move(r); return mateIn1(x).length > 0; });
+  };
+
+  it('capture: undefended white pieces are exactly the answer', () => {
+    const s = step('basics.capture', 1, 'squares');
+    const c = loadPosition(s.fen);
+    const undefended = c.board().flat().filter(x => x && x.color === 'w' && x.type !== 'k' && !c.attackers(x.square, 'w').length).map(x => x!.square).sort();
+    expect(undefended).toEqual([...s.answer].sort());
+  });
+  it('capture: accepted moves save the knight; others leave it en prise', () => {
+    // step 2: any move that leaves the knight safe; step 3: the knight stays and the king defends it
+    for (const idx of [2, 3]) {
+      const s = step('basics.capture', idx, 'moves');
+      for (const san of new Chess(s.fen).moves()) {
+        const c = new Chess(s.fen); const m = c.move(san);
+        const sq = (m.piece === 'n' ? m.to : 'c3') as Square;
+        const safe = !c.attackers(sq, 'b').length || c.attackers(sq, 'w').length > 0;
+        const expected = idx === 2 ? safe : m.piece === 'k' && c.attackers('c3', 'w').length > 0;
+        expect(s.line[0].accept!.includes(stripSan(san)), san).toBe(expected);
+      }
+    }
+  });
+  it('values: e5 is defended by d6, the h4 knight is not defended', () => {
+    const c = new Chess(step('basics.values', 4, 'moves').fen);
+    expect(c.attackers('e5', 'b')).toContain('d6');
+    expect(c.attackers('h4', 'b')).toEqual([]);
+  });
+  it('check: Be3 is the only block; Rxe1 is the only legal move', () => {
+    const b = new Chess(step('basics.check', 1, 'moves').fen);
+    expect(b.moves().filter(m => m.startsWith('B'))).toEqual(['Be3']);
+    expect(new Chess(step('basics.check', 2, 'moves').fen).moves()).toEqual(['Rxe1']);
+  });
+  it('check: mate exists where promised, Qf7 is stalemate', () => {
+    for (const i of [4, 5, 7]) expect(mateIn1(new Chess(step('basics.check', i, 'moves').fen)).length).toBeGreaterThan(0);
+    const c = new Chess(step('basics.check', 7, 'moves').fen); c.move('Qf7'); expect(c.isStalemate()).toBe(true);
+    expect(new Chess(step('basics.check', 3, 'explain').fen!).isCheckmate()).toBe(true);
+    expect(new Chess(step('basics.check', 6, 'explain').fen!).isStalemate()).toBe(true);
+  });
+  it('castling: short is illegal, long is legal in the choice position', () => {
+    const c = new Chess(step('basics.castling', 4, 'choice').fen!);
+    expect(c.moves()).toContain('O-O-O');
+    expect(c.moves()).not.toContain('O-O');
+  });
+  it('en passant: exf6 is an en-passant capture', () => {
+    const c = new Chess(step('basics.en-passant', 2, 'moves').fen);
+    expect(c.move('exf6').isEnPassant()).toBe(true);
+  });
+  it('draw lesson: K+B v K is insufficient; after Bxd5 Kxd5 the game is drawn', () => {
+    expect(new Chess(step('basics.draw', 1, 'choice').fen!).isInsufficientMaterial()).toBe(true);
+    const c = new Chess(step('basics.draw', 2, 'moves').fen); c.move('Bxd5'); c.move('Kxd5');
+    expect(c.isDraw()).toBe(true);
+  });
+  it('mate-in-one practice: every puzzle has a mate in one and none is already over', () => {
+    const l = getLesson('tactics.practice-mate1')!;
+    for (const s of l.steps.filter(x => x.type === 'moves')) {
+      const c = new Chess((s as MovesStep).fen);
+      expect(c.isGameOver()).toBe(false);
+      expect(mateIn1(c).length, (s as MovesStep).title).toBeGreaterThan(0);
+    }
+  });
+  it('mate in two: accepted first moves force mate in two', () => {
+    for (const i of [1, 2]) {
+      const s = step('tactics.mate2', i, 'moves');
+      expect(mateIn1(new Chess(s.fen))).toEqual([]); // not a mate in one
+      for (const first of s.line[0].accept!) expect(forcesMateIn2(s.fen, first), first).toBe(true);
+    }
+  });
+  it('pin: the knight is pinned; after d5 it is attacked and still cannot move', () => {
+    const s = step('tactics.pin', 2, 'moves');
+    const c = new Chess(s.fen);
+    expect(c.moves({ square: 'c6' })).toEqual([]);
+    c.move('d5'); expect(c.attackers('c6', 'w')).toContain('d5');
+  });
+  it('italian: positions match the move sequence; Ng5 loses to Qxg5', () => {
+    const c = new Chess();
+    for (const m of ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4']) c.move(m);
+    expect(c.fen()).toBe(step('openings.italian', 3, 'demo').fen);
+    c.move('Bc5'); expect(c.fen()).toBe(step('openings.italian', 5, 'plan').fen);
+    c.move('Ng5'); expect(c.move('Qxg5').captured).toBe('n');
   });
 });

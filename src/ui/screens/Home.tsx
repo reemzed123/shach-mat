@@ -3,7 +3,8 @@ import { href } from '../../app/router';
 import { pieceUrl } from '../board/pieceSets';
 import { useSettings } from '../../app/settings';
 import { COURSES, courseHref, getLesson, lessonHref } from '../../content/registry';
-import { useProfile, useProgress } from '../../core/progress/store';
+import { todayKey, useProfile, useProgress } from '../../core/progress/store';
+import { nextRecommended, rankOf } from '../../core/progress/achievements';
 import { LEVELS, type LevelId } from '../../core/engine/strength';
 
 interface Area { id: string; title: string; desc: string; piece: string; to?: string; phase?: string; progress?: string }
@@ -15,6 +16,9 @@ export function Home() {
   const icon = (code: string) => pieceUrl(set, code[0] as 'w' | 'b', code[1].toLowerCase() as PieceSymbol);
 
   const last = profile.last && getLesson(profile.last.lessonId);
+  const rank = rankOf(profile.points);
+  const next = nextRecommended(profile, COURSES);
+  const dailyDone = profile.daily.lastDate === todayKey();
   const courseAreas: Area[] = COURSES.map(c => {
     const done = c.lessons.filter(l => profile.lessons[l.id]?.completed).length;
     return { id: c.id, title: c.title, desc: c.description, piece: c.icon, to: courseHref(c.id), progress: `${done}/${c.lessons.length} שיעורים` };
@@ -23,8 +27,6 @@ export function Home() {
     ...courseAreas,
     { id: 'play', title: 'משחק מול המחשב', desc: 'שש רמות, רמזים והסברים, או משחק חופשי בלי מורה.', piece: 'wK', to: href('play') },
     { id: 'review', title: 'ניתוח משחקים', desc: 'המורה עובר על המשחק שלך: מה היה טוב, איפה הייתה טעות, ומה כדאי לתרגל.', piece: 'bB', to: href('review') },
-    { id: 'scenarios', title: 'תרחישים ועמדות', desc: 'התקפה, הגנה, ניצול יתרון והצלת עמדה קשה, מתוך עמדות אמיתיות.', piece: 'wR', phase: 'שלב 5' },
-    { id: 'openings', title: 'פתיחות', desc: 'הרעיונות שמאחורי המהלכים. מתחילים בפתיחה האיטלקית.', piece: 'wQ', phase: 'שלב 5' },
     { id: 'board', title: 'לוח חופשי', desc: 'לוח לשני שחקנים, עמדות לתרגול חוקים מיוחדים, טעינת FEN ו-PGN.', piece: 'bN', to: href('board') },
   ];
 
@@ -37,7 +39,7 @@ export function Home() {
 
       <section className={`card level-card${profile.levelChosen ? '' : ' highlight'}`}>
         <h2>{profile.levelChosen ? `הרמה שלך: ${LEVELS[profile.level - 1].name}` : 'באיזו רמה אתה?'}</h2>
-        {!profile.levelChosen && <p className="muted">בחר רמה, וההסברים והתרגילים יותאמו אליך. אפשר לשנות בכל זמן.</p>}
+        {!profile.levelChosen && <p className="muted">בחר רמה, וההסברים והתרגילים יותאמו אליך. אפשר לשנות בכל זמן. לא בטוח? <a href={href('placement')}>עשה מבחן כניסה קצר (5 דקות)</a>.</p>}
         <div className="level-grid compact" role="radiogroup" aria-label="רמת הלימוד">
           {LEVELS.map(l => (
             <button key={l.id} role="radio" aria-checked={profile.level === l.id} className={`level-option${profile.level === l.id ? ' selected' : ''}`} onClick={() => setLevel(l.id as LevelId)}>
@@ -48,6 +50,23 @@ export function Home() {
           ))}
         </div>
       </section>
+
+      <div className="today-row">
+        <a className="card today-card" href={href('daily')}>
+          <span className="today-icon" aria-hidden="true">{dailyDone ? '✅' : '🎯'}</span>
+          <span><strong>האתגר היומי</strong><br /><span className="muted">{dailyDone ? `פתרת היום! רצף: ${profile.daily.streak} ימים` : profile.daily.streak > 0 ? `שמור על הרצף: ${profile.daily.streak} ימים` : 'תרגיל אחד בכל יום'}</span></span>
+        </a>
+        <a className="card today-card" href={href('progress')}>
+          <img src={icon(rank.rank.icon)} alt="" className="today-img" />
+          <span><strong>דרגה: {rank.rank.name}</strong><br /><span className="muted">{profile.points} נקודות{rank.next ? ` · עוד ${rank.next.min - profile.points} ל${rank.next.name}` : ''}</span></span>
+        </a>
+        {next && !(last && last.id === next.id) && (
+          <a className="card today-card" href={lessonHref(next.id)}>
+            <img src={icon(next.icon)} alt="" className="today-img" />
+            <span><strong>השיעור הבא</strong><br /><span className="muted">{next.title}</span></span>
+          </a>
+        )}
+      </div>
 
       {last && profile.last && (
         <a className="card continue-card" href={lessonHref(last.id, profile.last.step)}>

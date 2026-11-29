@@ -3,6 +3,7 @@ import { useSettings, type BoardTheme, type ColorScheme } from '../../app/settin
 import { getHebrewVoices, speak, speechSupported, type VoiceInfo } from '../../platform/speech';
 import { Board } from '../board/Board';
 import { PIECE_SETS, pieceUrl } from '../board/pieceSets';
+import { exportProgress, useProgress } from '../../core/progress/store';
 
 const THEMES: { id: BoardTheme; name: string }[] = [
   { id: 'classic', name: 'עץ קלאסי' },
@@ -17,6 +18,23 @@ export function Settings() {
   const [voice, setVoice] = useState<VoiceInfo | null>(null);
   const [speechMsg, setSpeechMsg] = useState('');
   useEffect(() => { getHebrewVoices().then(setVoice); }, []);
+  const importProfiles = useProgress(st => st.importProfiles);
+  const [backupMsg, setBackupMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [backupText, setBackupText] = useState('');
+  const download = () => {
+    const blob = new Blob([exportProgress()], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `chess-academy-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    setBackupText(exportProgress());
+    setBackupMsg({ ok: true, text: 'קובץ הגיבוי נוצר. אם ההורדה לא התחילה, אפשר להעתיק את הטקסט שמופיע למטה ולשמור אותו.' });
+  };
+  const restore = (text: string) => {
+    try { setBackupMsg(importProfiles(JSON.parse(text)) ? { ok: true, text: 'הגיבוי שוחזר.' } : { ok: false, text: 'הקובץ אינו גיבוי של אקדמיית השחמט.' }); }
+    catch { setBackupMsg({ ok: false, text: 'לא ניתן לקרוא את הקובץ.' }); }
+  };
 
   const testVoice = async () => {
     const ok = await speak('שלום! אני המורה שלך לשחמט. בוא נלמד יחד איך זז הפרש.', s.speechRate);
@@ -62,6 +80,17 @@ export function Settings() {
             <button key={id} role="radio" aria-checked={s.colorScheme === id} className={s.colorScheme === id ? 'selected' : ''} onClick={() => s.set({ colorScheme: id })}>{name}</button>
           ))}
         </div>
+      </section>
+
+      <section className="card">
+        <h2>גיבוי ההתקדמות</h2>
+        <p className="muted">ההתקדמות נשמרת רק במכשיר הזה. כדי להעביר אותה למכשיר אחר, או לשמור עותק, צור קובץ גיבוי.</p>
+        <div className="field-row">
+          <button className="btn" onClick={download}>צור קובץ גיבוי</button>
+          <label className="btn">שחזר מקובץ<input type="file" accept="application/json,.json" hidden onChange={e => { const f = e.target.files?.[0]; if (f) f.text().then(restore); }} /></label>
+        </div>
+        {backupMsg && <p className={`msg ${backupMsg.ok ? 'msg-ok' : 'msg-error'}`}>{backupMsg.text}</p>}
+        {backupText && <textarea className="input ltr" dir="ltr" rows={3} readOnly value={backupText} aria-label="תוכן הגיבוי" onFocus={e => e.currentTarget.select()} />}
       </section>
 
       <section className="card">

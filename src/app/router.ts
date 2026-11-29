@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react';
 
 export type Route =
   | { name: 'home' } | { name: 'board' } | { name: 'play' } | { name: 'review' } | { name: 'settings' } | { name: 'about' }
+  | { name: 'progress' } | { name: 'daily' } | { name: 'placement' }
   | { name: 'course'; id: string }
   | { name: 'lesson'; id: string; step: number };
 
@@ -12,6 +13,9 @@ export function parse(hash: string): Route {
     case 'board': return { name: 'board' };
     case 'play': return { name: 'play' };
     case 'review': return { name: 'review' };
+    case 'progress': return { name: 'progress' };
+    case 'daily': return { name: 'daily' };
+    case 'placement': return { name: 'placement' };
     case 'settings': return { name: 'settings' };
     case 'about': return { name: 'about' };
     case 'learn': if (parts[1]) return { name: 'course', id: parts[1] }; break;
@@ -27,4 +31,4 @@ export function useRoute(): Route {
   return parse(hash);
 }
 
-export const href = (r: 'home' | 'board' | 'play' | 'review' | 'settings' | 'about') => (r === 'home' ? '#/' : `#/${r}`);
+export const href = (r: 'home' | 'board' | 'play' | 'review' | 'settings' | 'about' | 'progress' | 'daily' | 'placement') => (r === 'home' ? '#/' : `#/${r}`);

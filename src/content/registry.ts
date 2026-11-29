@@ -9,17 +9,30 @@ import { basicsBishop } from './lessons/basics-bishop';
 import { basicsQueen } from './lessons/basics-queen';
 import { basicsKing } from './lessons/basics-king';
 import { basicsKnight } from './lessons/basics-knight';
+import { basicsPawn } from './lessons/basics-pawn';
+import { basicsValues } from './lessons/basics-values';
+import { basicsCapture } from './lessons/basics-capture';
+import { basicsCheck } from './lessons/basics-check';
+import { basicsCastling } from './lessons/basics-castling';
+import { basicsEnPassant } from './lessons/basics-en-passant';
+import { basicsPromotion } from './lessons/basics-promotion';
+import { basicsDraw } from './lessons/basics-draw';
 import { thinkingThreats } from './lessons/thinking-threats';
 import { thinkingCandidates } from './lessons/thinking-candidates';
 import { thinkingTwoMoves } from './lessons/thinking-two-moves';
 import { thinkingPlan } from './lessons/thinking-plan';
 import { tacticsFork } from './lessons/tactics-fork';
+import { tacticsPin } from './lessons/tactics-pin';
+import { tacticsMate2 } from './lessons/tactics-mate2';
+import { practiceMate1 } from './lessons/practice-mate1';
+import { openingItalian } from './lessons/opening-italian';
+import { SCENARIOS } from './lessons/scenarios';
 
 export const COURSES: Course[] = [
   {
     id: 'basics', title: 'יסודות השחמט', icon: 'wP',
     description: 'הלוח, הכלים ואיך כל אחד מהם זז. שלב אחר שלב, עם משחקים קטנים.',
-    lessons: [basicsBoard, basicsRook, basicsBishop, basicsQueen, basicsKing, basicsKnight],
+    lessons: [basicsBoard, basicsRook, basicsBishop, basicsQueen, basicsKing, basicsKnight, basicsPawn, basicsValues, basicsCapture, basicsCheck, basicsCastling, basicsEnPassant, basicsPromotion, basicsDraw],
   },
   {
     id: 'thinking', title: 'חשיבה ותכנון', icon: 'wN',
@@ -29,7 +42,17 @@ export const COURSES: Course[] = [
   {
     id: 'tactics', title: 'טקטיקות', icon: 'wB',
     description: 'מזלג, ריתוק, שיפוד ועוד: מהלכים שזוכים בחומר או נותנים מט.',
-    lessons: [tacticsFork],
+    lessons: [practiceMate1, tacticsFork, tacticsPin, tacticsMate2],
+  },
+  {
+    id: 'openings', title: 'פתיחות', icon: 'wQ',
+    description: 'הרעיונות שמאחורי מהלכי הפתיחה: מרכז, פיתוח והצרחה. כולל הסתעפויות, תרגול ומשחק מול המחשב.',
+    lessons: [openingItalian],
+  },
+  {
+    id: 'scenarios', title: 'תרחישים ועמדות', icon: 'wR',
+    description: 'עמדות מוכנות: התקפה, הגנה, ניצול יתרון, הצלת תיקו וסופי משחק. משחקים מול המחשב עד שהמשימה מושגת.',
+    lessons: SCENARIOS,
   },
 ];
 

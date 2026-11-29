@@ -160,7 +160,7 @@ export interface Lesson {
   steps: Step[];
 }
 
-export type CourseId = 'basics' | 'thinking' | 'tactics' | 'strategy';
+export type CourseId = 'basics' | 'thinking' | 'tactics' | 'strategy' | 'openings' | 'scenarios';
 
 export interface Course {
   id: CourseId;

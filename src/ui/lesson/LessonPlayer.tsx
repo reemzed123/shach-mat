@@ -76,7 +76,7 @@ export function LessonPlayer({ lesson, startStep = 0 }: { lesson: Lesson; startS
   );
 }
 
-function StepSwitch(p: StepProps<Step>) {
+export function StepSwitch(p: StepProps<Step>) {
   const s = p.step;
   switch (s.type) {
     case 'explain': return <ExplainView {...p} step={s} />;

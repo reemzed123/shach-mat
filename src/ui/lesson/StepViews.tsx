@@ -78,7 +78,7 @@ export function StepFrame({ level, title, text, board, feedback, children, foote
         </section>
       )}
       <aside className="side-panel lesson-panel">
-        {title && <h2 className="step-title">{title}</h2>}
+        {title && <h2 className="step-title"><RichText text={title} /></h2>}
         <div className="lesson-text">
           <RichText text={text} />
           {say && <button className="btn btn-ghost speak-btn" onClick={say} aria-label="הקרא">🔊</button>}
@@ -453,6 +453,7 @@ export function PlayoutView({ step, level, onDone, onMistake, onSolutionShown, f
       <div className="field-row">
         {status === 'ongoing' && <button className="btn" onClick={hint} disabled={thinking || game.turn !== learner}>💡 רמז</button>}
         {status !== 'success' && <button className="btn" onClick={retry}>↺ נסה שוב מההתחלה</button>}
+        <button className="btn btn-ghost" onClick={() => { try { sessionStorage.setItem('chess-academy.play-from', step.fen); } catch { /* ignore */ } window.location.hash = '#/play'; }}>♟ משחק מלא מהעמדה הזו</button>
       </div>
     </StepFrame>
   );

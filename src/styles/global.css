@@ -305,3 +305,38 @@ a.area-card:hover { transform: translateY(-2px); border-color: var(--accent); }
 .q-sym { margin-inline-start: 2px; font-weight: 800; }
 .pgn-box summary { cursor: pointer; font-weight: 600; }
 .pgn-box textarea { margin-top: 8px; }
+
+/* ===== Progress ===== */
+.today-row { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); margin-bottom: 16px; }
+.today-card { display: flex; align-items: center; gap: 12px; margin: 0; text-decoration: none; color: var(--text); }
+.today-card:hover { border-color: var(--accent); }
+.today-icon { font-size: 2rem; }
+.today-img { width: 46px; height: 46px; }
+.rank-card { display: flex; gap: 16px; align-items: center; }
+.rank-icon { width: 72px; height: 72px; background: var(--accent-soft); border-radius: 16px; padding: 6px; flex: none; }
+.rank-body { flex: 1; min-width: 0; }
+.rank-name { font-size: 1.15rem; margin: 0 0 6px; }
+.weak-list, .course-progress, .achievements, .profiles { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.course-progress a { display: grid; grid-template-columns: minmax(0, 1fr) 2fr auto; gap: 10px; align-items: center; color: var(--text); text-decoration: none; padding: 6px 0; }
+.cp-bar { height: 10px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.cp-bar span { display: block; height: 100%; background: var(--ok); }
+.cp-num { color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums; }
+.stat-list { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
+.stat-list li { display: flex; flex-direction: column; align-items: center; padding: 10px; border-radius: 12px; background: var(--surface-2); }
+.stat-list strong { font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+.stat-list span { color: var(--muted); font-size: .9rem; text-align: center; }
+.achievements { grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); }
+.achievements li { display: flex; gap: 10px; align-items: flex-start; padding: 10px; border-radius: 12px; border: 1px solid var(--border); }
+.achievements li.earned { background: var(--ok-soft); border-color: var(--ok); }
+.achievements li.locked { opacity: .55; }
+.achievements li.locked .ach-icon { filter: grayscale(1); }
+.ach-icon { font-size: 1.6rem; line-height: 1; }
+.profiles li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; }
+.profiles li.active { border-color: var(--accent); background: var(--accent-soft); }
+.btn-danger { background: var(--error); border-color: var(--error); color: #fff; }
+label.btn { cursor: pointer; }
+.toasts { position: fixed; z-index: 50; inset-inline-start: max(16px, env(safe-area-inset-left, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 8px; max-width: min(92vw, 360px); }
+.toast { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; background: var(--surface); border: 2px solid var(--ok); box-shadow: var(--shadow-lg); animation: toast-in .3s ease-out; }
+@keyframes toast-in { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
+@media (max-width: 560px) { .course-progress a { grid-template-columns: 1fr auto; } .cp-bar { grid-column: 1 / -1; grid-row: 2; } }

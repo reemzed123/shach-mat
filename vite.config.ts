@@ -33,5 +33,7 @@ export default defineConfig({
       },
     }),
   ],
-  test: { include: ['tests/**/*.test.ts'] },
+  test: process.env.SLOW
+    ? { include: ['tests/slow/**/*.slow.test.ts'], testTimeout: 120000 }
+    : { include: ['tests/**/*.test.ts'], exclude: ['tests/slow/**'] },
 } as never);

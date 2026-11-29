@@ -5,6 +5,10 @@ import { Home } from '../ui/screens/Home';
 import { BoardLab } from '../ui/screens/BoardLab';
 import { Play } from '../ui/screens/Play';
 import { Review } from '../ui/screens/Review';
+import { ProgressScreen } from '../ui/screens/ProgressScreen';
+import { DailyScreen } from '../ui/screens/DailyScreen';
+import { PlacementScreen } from '../ui/screens/PlacementScreen';
+import { AchievementToasts } from '../ui/components/AchievementToasts';
 import { CourseScreen } from '../ui/screens/CourseScreen';
 import { LessonScreen } from '../ui/screens/LessonScreen';
 import { Settings } from '../ui/screens/Settings';
@@ -21,7 +25,7 @@ export function App() {
     else document.documentElement.setAttribute('data-theme', scheme);
   }, [scheme]);
   useEffect(() => { window.scrollTo(0, 0); }, [route.name]);
-  const isLesson = route.name === 'lesson';
+  const isLesson = route.name === 'lesson' || route.name === 'daily' || route.name === 'placement';
 
   return (
     <div className="app">
@@ -32,6 +36,7 @@ export function App() {
         </a>
         <nav className="topnav" aria-label="ניווט ראשי">
           <a href={href('home')} aria-current={route.name === 'home' ? 'page' : undefined}><Icon name="home" /><span>בית</span></a>
+          <a href={href('progress')} aria-current={route.name === 'progress' ? 'page' : undefined}><Icon name="trophy" /><span>התקדמות</span></a>
           <a href={href('settings')} aria-current={route.name === 'settings' ? 'page' : undefined}><Icon name="gear" /><span>הגדרות</span></a>
           <a href={href('about')} aria-current={route.name === 'about' ? 'page' : undefined}><Icon name="info" /><span>אודות</span></a>
         </nav>
@@ -41,11 +46,15 @@ export function App() {
         {route.name === 'board' && <BoardLab />}
         {route.name === 'play' && <Play />}
         {route.name === 'review' && <Review />}
+        {route.name === 'progress' && <ProgressScreen />}
+        {route.name === 'daily' && <DailyScreen />}
+        {route.name === 'placement' && <PlacementScreen />}
         {route.name === 'course' && <CourseScreen id={route.id} />}
         {route.name === 'lesson' && <LessonScreen id={route.id} step={route.step} />}
         {route.name === 'settings' && <Settings />}
         {route.name === 'about' && <About />}
       </main>
+      <AchievementToasts />
     </div>
   );
 }

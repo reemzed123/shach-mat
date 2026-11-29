@@ -23,7 +23,7 @@ import { isMistake } from '../../core/tutor/classify';
 import { describePosition, threatText } from '../../core/tutor/position';
 import { saveLastGame } from '../../core/tutor/lastGame';
 import { speak, stopSpeaking } from '../../platform/speech';
-import { useLevel } from '../../core/progress/store';
+import { useLevel, useProgress } from '../../core/progress/store';
 import { richTextToSpeech } from '../../core/chess/richTextSpeech';
 
 type SideChoice = 'w' | 'b' | 'random';
@@ -47,11 +47,15 @@ export function Play() {
 // ---------------------------------------------------------------- setup
 
 function SetupScreen({ resume, onStart, onDiscard }: { resume: Saved | null; onStart: (s: GameSetup) => void; onDiscard: () => void }) {
-  const [side, setSide] = useState<SideChoice>('w');
+  // a scenario can hand over its position ("play a full game from here"); read it once
+  const [handed] = useState<string | null>(() => {
+    try { const f = sessionStorage.getItem('chess-academy.play-from'); sessionStorage.removeItem('chess-academy.play-from'); return f; } catch { return null; }
+  });
+  const [side, setSide] = useState<SideChoice>(handed ? (handed.split(' ')[1] as 'w' | 'b') : 'w');
   const [level, setLevel] = useState<LevelId>(useLevel());
   const [teacher, setTeacher] = useState(true);
-  const [startId, setStartId] = useState('start');
-  const [fen, setFen] = useState('');
+  const [startId, setStartId] = useState(handed ? 'fen' : 'start');
+  const [fen, setFen] = useState(handed ?? '');
   const [error, setError] = useState('');
 
   const start = () => {
@@ -142,6 +146,8 @@ function GameScreen({ setup, initialMoves, onNew }: { setup: GameSetup; initialM
   const threatRef = useRef<{ fen: string; threat: Threat | null } | null>(null);
   const [orientation, setOrientation] = useState<'white' | 'black'>(setup.color === 'w' ? 'white' : 'black');
   const restored = useRef(false);
+  const recorded = useRef(false);
+  const recordGame = useProgress(s => s.recordGame);
   const engine = getEngine();
   const tutor = getTutorEngine();
   const level = LEVELS[setup.level - 1];
@@ -160,6 +166,11 @@ function GameScreen({ setup, initialMoves, onNew }: { setup: GameSetup; initialM
 
   // persist after every move; keep finished games for analysis
   useEffect(() => {
+    if (over && !recorded.current && game.ply > 0) {
+      recorded.current = true;
+      const r = view.result;
+      recordGame(r.kind === 'checkmate' ? (r.winner === setup.color ? 'won' : 'lost') : 'drawn', setup.level);
+    }
     if (over) { save(null); saveLastGame({ startFen: game.startFen, moves: uciMoves(), color: setup.color, level: setup.level, result: resultText(view.result) }); }
     else save({ ...setup, moves: uciMoves() });
   }, [view.fen, over, setup, uciMoves]); // eslint-disable-line react-hooks/exhaustive-deps
