@@ -22,6 +22,7 @@ export function Home() {
   const areas: Area[] = [
     ...courseAreas,
     { id: 'play', title: 'משחק מול המחשב', desc: 'שש רמות, רמזים והסברים, או משחק חופשי בלי מורה.', piece: 'wK', to: href('play') },
+    { id: 'review', title: 'ניתוח משחקים', desc: 'המורה עובר על המשחק שלך: מה היה טוב, איפה הייתה טעות, ומה כדאי לתרגל.', piece: 'bB', to: href('review') },
     { id: 'scenarios', title: 'תרחישים ועמדות', desc: 'התקפה, הגנה, ניצול יתרון והצלת עמדה קשה, מתוך עמדות אמיתיות.', piece: 'wR', phase: 'שלב 5' },
     { id: 'openings', title: 'פתיחות', desc: 'הרעיונות שמאחורי המהלכים. מתחילים בפתיחה האיטלקית.', piece: 'wQ', phase: 'שלב 5' },
     { id: 'board', title: 'לוח חופשי', desc: 'לוח לשני שחקנים, עמדות לתרגול חוקים מיוחדים, טעינת FEN ו-PGN.', piece: 'bN', to: href('board') },

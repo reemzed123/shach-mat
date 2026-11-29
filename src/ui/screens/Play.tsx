@@ -15,8 +15,13 @@ import { LAB_POSITIONS } from '../../content/labPositions';
 import { useSettings } from '../../app/settings';
 import { getEngine } from '../../core/engine/engine';
 import { LEVELS, chooseEngineMove, type LevelId } from '../../core/engine/strength';
-import { uciToMove, winPercent } from '../../core/engine/uci';
-import { hangingPieces, material } from '../../core/analysis/safety';
+import { uciToMove } from '../../core/engine/uci';
+import { hangingPieces } from '../../core/analysis/safety';
+import { getTutorEngine, opponentThreat, reviewMove, analyse, type Threat } from '../../core/tutor/review';
+import { explainReview } from '../../core/tutor/explain';
+import { isMistake } from '../../core/tutor/classify';
+import { describePosition, threatText } from '../../core/tutor/position';
+import { saveLastGame } from '../../core/tutor/lastGame';
 import { speak, stopSpeaking } from '../../platform/speech';
 import { useLevel } from '../../core/progress/store';
 import { richTextToSpeech } from '../../core/chess/richTextSpeech';
@@ -118,7 +123,7 @@ function SetupScreen({ resume, onStart, onDiscard }: { resume: Saved | null; onS
 
 // ---------------------------------------------------------------- game
 
-interface TeacherNote { title: string; lines: string[]; marks?: BoardMarks }
+interface TeacherNote { title: string; lines: string[]; marks?: BoardMarks; tone?: 'great' | 'good' | 'neutral' | 'warn' | 'bad' | 'info' }
 
 function GameScreen({ setup, initialMoves, onNew }: { setup: GameSetup; initialMoves: string[]; onNew: () => void }) {
   const { game, view, act } = useGame({ fen: setup.startFen });
@@ -126,13 +131,21 @@ function GameScreen({ setup, initialMoves, onNew }: { setup: GameSetup; initialM
   const [thinking, setThinking] = useState(false);
   const [paused, setPaused] = useState(false);
   const [engineError, setEngineError] = useState('');
+  /** Tutor's comment on the learner's last move. */
+  const [moveNote, setMoveNote] = useState<TeacherNote | null>(null);
+  /** Tutor's warning / hint / explanation about the current position. */
   const [note, setNote] = useState<TeacherNote | null>(null);
+  const [reviewing, setReviewing] = useState(false);
+  const [hold, setHold] = useState(false); // tutor stopped the game after a mistake
   const [hintStage, setHintStage] = useState(0);
   const hintCache = useRef<{ fen: string; uci: string } | null>(null);
+  const threatRef = useRef<{ fen: string; threat: Threat | null } | null>(null);
   const [orientation, setOrientation] = useState<'white' | 'black'>(setup.color === 'w' ? 'white' : 'black');
   const restored = useRef(false);
   const engine = getEngine();
+  const tutor = getTutorEngine();
   const level = LEVELS[setup.level - 1];
+  const opponent = setup.color === 'w' ? 'b' : 'w';
 
   // restore saved moves once
   if (!restored.current) {
@@ -145,15 +158,15 @@ function GameScreen({ setup, initialMoves, onNew }: { setup: GameSetup; initialM
   const userTurn = view.turn === setup.color;
   const viewingPast = !view.atEnd;
 
-  // persist after every move
+  // persist after every move; keep finished games for analysis
   useEffect(() => {
-    if (over) save(null);
+    if (over) { save(null); saveLastGame({ startFen: game.startFen, moves: uciMoves(), color: setup.color, level: setup.level, result: resultText(view.result) }); }
     else save({ ...setup, moves: uciMoves() });
-  }, [view.fen, over, setup, uciMoves]);
+  }, [view.fen, over, setup, uciMoves]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // engine's turn
+  // engine's turn (waits while the tutor reviews or holds after a mistake)
   useEffect(() => {
-    if (over || paused || userTurn || !game.atEnd) return;
+    if (over || paused || userTurn || !game.atEnd || reviewing || hold) return;
     let cancelled = false;
     setThinking(true);
     const started = Date.now();
@@ -167,51 +180,77 @@ function GameScreen({ setup, initialMoves, onNew }: { setup: GameSetup; initialM
       .catch(e => { console.error(e); setEngineError('מנוע השחמט לא הצליח לפעול בדפדפן הזה.'); })
       .finally(() => { if (!cancelled) setThinking(false); });
     return () => { cancelled = true; engine.stop(); setThinking(false); };
-  }, [view.fen, userTurn, over, paused, game, engine, setup.level, uciMoves, act]);
+  }, [view.fen, userTurn, over, paused, game, engine, setup.level, uciMoves, act, reviewing, hold]);
 
-  // teacher's automatic warning after the engine moved: your piece is in danger
+  // after the opponent moved: what does it threaten? (automatic for levels 1–4)
   useEffect(() => {
-    if (!setup.teacher || !userTurn || over || !game.atEnd || game.ply === 0) return;
-    const pos = game.position();
-    const mine = hangingPieces(pos, setup.color);
-    if (mine.length && setup.level <= 4) {
-      const p = mine[0];
-      setNote({
-        title: 'שים לב!',
-        lines: [`ה${PIECE_NAME_HE[p.piece]} שלך ב-{${p.square}} מותקף${p.reason === 'undefended' ? ' ואף כלי לא שומר עליו' : ' על ידי כלי זול ממנו'}.`],
-        marks: { squares: [{ square: p.square, kind: 'threat' }], arrows: p.attackers.slice(0, 2).map(a => ({ from: a, to: p.square, color: 'red' as const })) },
-      });
-    } else setNote(null);
     setHintStage(0);
+    if (!setup.teacher || !userTurn || over || !game.atEnd || game.ply === 0) { if (!userTurn) setNote(null); return; }
+    let cancelled = false;
+    const fen = view.fen;
+    const moves = uciMoves();
+    opponentThreat(tutor, game.startFen, moves).then(t => {
+      if (cancelled) return;
+      threatRef.current = { fen, threat: t };
+      if (t && setup.level <= 4) {
+        const tt = threatText(t, opponent, setup.level);
+        setNote({ title: 'שים לב!', lines: [tt.text], marks: tt.marks, tone: 'warn' });
+      } else setNote(null);
+    }).catch(() => undefined);
+    // warm the cache for reviewing the learner's coming move
+    analyse(tutor, game.startFen, moves).catch(() => undefined);
+    return () => { cancelled = true; };
   }, [view.fen]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const onMove = (from: string, to: string, promotion?: Promo) => {
+  const onMove = async (from: string, to: string, promotion?: Promo) => {
     stopSpeaking();
-    act(g => g.play({ from, to, promotion }));
+    const before = uciMoves();
+    const m = act(g => g.play({ from, to, promotion }));
     setNote(null);
     setHintStage(0);
+    if (!m || !setup.teacher) { setMoveNote(null); return; }
+    setReviewing(true);
+    setMoveNote({ title: 'המורה בודק את המהלך…', lines: [], tone: 'info' });
+    try {
+      const r = await reviewMove(tutor, game.startFen, before, m.from + m.to + (m.promotion ?? ''));
+      const e = explainReview(r, setup.level);
+      const stop = isMistake(r.quality) || (r.quality === 'inaccuracy' && setup.level <= 2);
+      const interesting = r.findings.some(f => ['creates-threat', 'wins-material', 'mate', 'saves-piece', 'castles'].includes(f.kind)) || setup.level <= 2;
+      const show = r.quality === 'inaccuracy' || isMistake(r.quality) || interesting;
+      setMoveNote(show ? { title: e.headline, lines: e.lines, marks: e.marks, tone: e.tone } : null);
+      if (stop && !game.result().kind.startsWith('checkmate')) setHold(true);
+    } catch { setMoveNote(null); }
+    finally { setReviewing(false); }
   };
 
   const takeBack = () => {
     engine.stop();
     // return to the user's turn: remove the engine reply and the user's move
     act(g => { g.toEnd(); const n = g.turn === setup.color ? 2 : 1; g.takeBack(Math.min(n, g.length)); });
-    setNote(null);
+    setNote(null); setMoveNote(null); setHold(false);
   };
+  const retryMove = () => { act(g => { g.toEnd(); g.takeBack(1); }); setMoveNote(null); setHold(false); };
 
   const hint = async () => {
     const pos = game.position();
+    const t = threatRef.current?.fen === view.fen ? threatRef.current.threat : null;
+    if (hintStage === 0 && t) {
+      const tt = threatText(t, opponent, setup.level);
+      setNote({ title: 'רמז', lines: ['לפני הכול, בדוק מה היריב רוצה:', tt.text], marks: tt.marks, tone: 'info' });
+      setHintStage(1);
+      return;
+    }
     const mine = hangingPieces(pos, setup.color);
     if (hintStage === 0 && mine.length) {
       const p = mine[0];
-      setNote({ title: 'רמז', lines: [`לפני הכול: ה${PIECE_NAME_HE[p.piece]} שלך ב-{${p.square}} בסכנה. איך אפשר להציל אותו?`], marks: { squares: [{ square: p.square, kind: 'threat' }] } });
+      setNote({ title: 'רמז', lines: [`לפני הכול: ה${PIECE_NAME_HE[p.piece]} שלך ב-{${p.square}} בסכנה. איך אפשר להציל אותו?`], marks: { squares: [{ square: p.square, kind: 'threat' }] }, tone: 'info' });
       setHintStage(1);
       return;
     }
     // one recommendation per position, so successive hint stages stay consistent
     let uci = hintCache.current?.fen === view.fen ? hintCache.current.uci : null;
     if (!uci) {
-      setNote({ title: 'רמז', lines: ['חושב…'] });
+      setNote({ title: 'רמז', lines: ['חושב…'], tone: 'info' });
       const res = await engine.search({ startFen: game.startFen, moves: uciMoves(), depth: 14 });
       if (!res.bestmove) return;
       uci = res.bestmove;
@@ -221,60 +260,55 @@ function GameScreen({ setup, initialMoves, onNew }: { setup: GameSetup; initialM
     const piece = pos.get(mv.from as never)?.type as PieceSymbol;
     const san = pos.move(mv).san;
     if (hintStage <= 1) {
-      setNote({ title: 'רמז', lines: [`נסה להזיז את ה${PIECE_NAME_HE[piece]} שב-{${mv.from}}.`, 'לחץ שוב על "רמז" כדי לראות לאן.'], marks: { squares: [{ square: mv.from, kind: 'focus' }] } });
+      setNote({ title: 'רמז', lines: [`נסה להזיז את ה${PIECE_NAME_HE[piece]} שב-{${mv.from}}.`, 'לחץ שוב על "רמז" כדי לראות לאן.'], marks: { squares: [{ square: mv.from, kind: 'focus' }] }, tone: 'info' });
       setHintStage(2);
     } else {
       const facts: string[] = [`המהלך המומלץ: {${setup.color}:${san}}.`];
       if (san.includes('x')) facts.push('המהלך אוכל כלי של היריב.');
       if (san.endsWith('#')) facts.push('זה שחמט!');
       else if (san.endsWith('+')) facts.push('המהלך נותן שח.');
-      setNote({ title: 'רמז', lines: facts, marks: { arrows: [{ from: mv.from, to: mv.to, color: 'green' }] } });
+      setNote({ title: 'רמז', lines: facts, marks: { arrows: [{ from: mv.from, to: mv.to, color: 'green' }] }, tone: 'info' });
       setHintStage(0);
     }
   };
 
   const explain = async () => {
-    const pos = game.position();
-    const me = setup.color, them = me === 'w' ? 'b' : 'w';
-    setNote({ title: 'מה קורה בעמדה?', lines: ['בודק…'] });
-    const res = await engine.search({ startFen: game.startFen, moves: uciMoves(), depth: 12 });
-    const score = res.lines[0]?.score;
-    const lines: string[] = [];
-    const marks: BoardMarks = { squares: [], arrows: [] };
-    if (pos.inCheck()) lines.push(pos.turn() === me ? '**המלך שלך בשח!** חייבים להציל אותו לפני כל דבר אחר.' : 'המלך של היריב בשח.');
-    // who is better – from the user's point of view
-    if (score) {
-      const wpMover = winPercent(score);
-      const wpMe = pos.turn() === me ? wpMover : 100 - wpMover;
-      lines.push(evalInWords(wpMe, setup.level));
-    }
-    const mat = material(pos);
-    const diff = me === 'w' ? mat.diff : -mat.diff;
-    if (diff !== 0) lines.push(diff > 0 ? `בספירת כלים יש לך יותר: בערך ${diff} ${diff === 1 ? 'נקודה' : 'נקודות'}.` : `בספירת כלים ליריב יש יותר: בערך ${-diff} ${diff === -1 ? 'נקודה' : 'נקודות'}.`);
-    else lines.push('בספירת כלים המצב שווה.');
-    for (const p of hangingPieces(pos, me).slice(0, 2)) {
-      lines.push(`ה${PIECE_NAME_HE[p.piece]} שלך ב-{${p.square}} בסכנה.`);
-      marks.squares!.push({ square: p.square, kind: 'threat' });
-    }
-    for (const p of hangingPieces(pos, them).slice(0, 2)) {
-      lines.push(`ה${PIECE_NAME_HE[p.piece]} של היריב ב-{${p.square}} מותקף ואינו מוגן מספיק. כדאי לבדוק אם אפשר לאכול אותו בבטחה.`);
-      marks.squares!.push({ square: p.square, kind: 'target' });
-    }
-    setNote({ title: 'מה קורה בעמדה?', lines, marks });
+    setNote({ title: 'מה קורה בעמדה?', lines: ['בודק…'], tone: 'info' });
+    const moves = uciMoves();
+    const [lines, threat] = await Promise.all([
+      analyse(tutor, game.startFen, moves, 12),
+      game.turn === setup.color ? opponentThreat(tutor, game.startFen, moves) : Promise.resolve(null),
+    ]);
+    const d = describePosition({ startFen: game.startFen, moves, me: setup.color, lines, threat, level: setup.level });
+    setNote({ title: 'מה קורה בעמדה?', lines: d.lines, marks: d.marks, tone: 'info' });
   };
 
-  const say = () => { if (note) speak(richTextToSpeech(note.title + '. ' + note.lines.join(' ')), settings.speechRate); };
-  useEffect(() => { if (note && settings.speech && setup.level <= 2 && !note.lines.includes('חושב…') && !note.lines.includes('בודק…')) say(); }, [note]); // eslint-disable-line react-hooks/exhaustive-deps
+  const sayNote = (n: TeacherNote) => speak(richTextToSpeech(n.title + '. ' + n.lines.join(' ')), settings.speechRate);
+  useEffect(() => { if (moveNote && moveNote.lines.length && settings.speech && setup.level <= 2) sayNote(moveNote); }, [moveNote]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (note && settings.speech && setup.level <= 2 && !note.lines.includes('חושב…') && !note.lines.includes('בודק…')) sayNote(note); }, [note]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => { stopSpeaking(); engine.stop(); }, [engine]);
 
   const status = useMemo(() => {
     if (over) return resultText(view.result);
     if (paused) return 'המשחק מושהה';
+    if (hold) return 'המורה עצר את המשחק';
+    if (reviewing) return 'המורה בודק…';
     if (thinking) return 'המחשב חושב…';
     return userTurn ? `תורך${view.inCheck ? ' – אתה בשח!' : ''}` : 'תור המחשב';
-  }, [over, paused, thinking, userTurn, view]);
+  }, [over, paused, thinking, userTurn, view, hold, reviewing]);
 
   const myColor = setup.color === 'w' ? 'white' : 'black';
+  const shownMarks = note?.marks ?? moveNote?.marks;
+  const noteBox = (n: TeacherNote, extra?: React.ReactNode) => (
+    <div className={`teacher-note tone-${n.tone ?? 'info'}`} role="region" aria-label="המורה">
+      <div className="teacher-head">
+        <strong>{n.title}</strong>
+        {settings.speech && n.lines.length > 0 && <button className="btn btn-ghost icon-btn" onClick={() => sayNote(n)} aria-label="הקרא">🔊</button>}
+      </div>
+      {n.lines.map((l, i) => <p key={i}><RichText text={l} /></p>)}
+      {extra}
+    </div>
+  );
   return (
     <div className="study-layout">
       <section className="board-column">
@@ -282,11 +316,11 @@ function GameScreen({ setup, initialMoves, onNew }: { setup: GameSetup; initialM
           fen={view.fen}
           orientation={orientation}
           turnColor={view.turn === 'w' ? 'white' : 'black'}
-          movable={!over && !paused && userTurn && !viewingPast && !thinking ? myColor : 'none'}
+          movable={!over && !paused && userTurn && !viewingPast && !thinking && !hold && !reviewing ? myColor : 'none'}
           dests={view.dests}
           lastMove={view.lastMove}
           check={view.inCheck}
-          marks={note?.marks}
+          marks={shownMarks}
           isPromotion={(f, t) => game.isPromotion(f, t)}
           onMove={onMove}
           coordinates={settings.coordinates}
@@ -307,26 +341,31 @@ function GameScreen({ setup, initialMoves, onNew }: { setup: GameSetup; initialM
         <div className={`status-card${over ? ' over' : ''}${view.inCheck && !over ? ' check' : ''}`} role="status" aria-live="polite">
           <span className={`turn-dot ${view.turn}`} aria-hidden="true" />
           {status}
-          {thinking && <span className="spinner" aria-hidden="true" />}
+          {(thinking || reviewing) && <span className="spinner" aria-hidden="true" />}
         </div>
         <p className="game-meta">{level.name} · אתה משחק ב{COLOR_NAME_HE[setup.color]} · {setup.teacher ? 'עם מורה' : 'משחק חופשי'}</p>
         {engineError && <p className="msg msg-error">{engineError}</p>}
         {viewingPast && !over && <p className="msg msg-ok">אתה מסתכל על מהלך קודם. <button className="link-btn" onClick={() => act(g => g.toEnd())}>חזור לעמדה הנוכחית</button></p>}
 
-        {setup.teacher && note && (
-          <div className="teacher-note" role="region" aria-label="המורה">
-            <div className="teacher-head">
-              <strong>{note.title}</strong>
-              {settings.speech && <button className="btn btn-ghost icon-btn" onClick={say} aria-label="הקרא">🔊</button>}
-            </div>
-            {note.lines.map((l, i) => <p key={i}><RichText text={l} /></p>)}
+        {setup.teacher && moveNote && noteBox(moveNote, hold && (
+          <div className="field-row">
+            <button className="btn btn-primary" onClick={retryMove}>↩ נסה מהלך אחר</button>
+            <button className="btn" onClick={() => setHold(false)}>המשך בכל זאת</button>
+          </div>
+        ))}
+        {setup.teacher && note && !hold && noteBox(note)}
+
+        {over && (
+          <div className="teacher-note tone-info">
+            <p><strong>המשחק נגמר.</strong> רוצה לראות מה היו הרגעים החשובים?</p>
+            <a className="btn btn-primary" href="#/review">🔍 נתח את המשחק</a>
           </div>
         )}
 
         <div className="action-row">
-          {setup.teacher && <button className="btn" onClick={hint} disabled={over || !userTurn || thinking || paused || viewingPast}>💡 רמז</button>}
-          {setup.teacher && <button className="btn" onClick={explain} disabled={thinking || paused}>🔎 מה קורה בעמדה?</button>}
-          <button className="btn" onClick={takeBack} disabled={game.length === 0 || paused}>↩ בטל מהלך</button>
+          {setup.teacher && <button className="btn" onClick={hint} disabled={over || !userTurn || thinking || paused || viewingPast || hold || reviewing}>💡 רמז</button>}
+          {setup.teacher && <button className="btn" onClick={explain} disabled={thinking || paused || hold || reviewing}>🔎 מה קורה בעמדה?</button>}
+          <button className="btn" onClick={takeBack} disabled={game.length === 0 || paused || reviewing}>↩ בטל מהלך</button>
           <button className="btn" onClick={() => { setPaused(p => !p); engine.stop(); }} disabled={over}>{paused ? '▶ המשך' : '⏸ השהה'}</button>
           <button className="btn" onClick={onNew}>משחק חדש</button>
         </div>
@@ -340,16 +379,4 @@ function GameScreen({ setup, initialMoves, onNew }: { setup: GameSetup; initialM
       </aside>
     </div>
   );
-}
-
-/** Position assessment in words, simpler for younger levels. */
-function evalInWords(wpMe: number, level: LevelId): string {
-  const kid = level <= 2;
-  if (wpMe >= 90) return kid ? 'אתה מנצח! המשך כך ותיזהר מטעויות.' : 'יש לך יתרון גדול, כנראה מנצח.';
-  if (wpMe >= 65) return kid ? 'המצב שלך טוב יותר.' : 'יש לך יתרון ברור.';
-  if (wpMe >= 55) return kid ? 'המצב שלך קצת יותר טוב.' : 'יש לך יתרון קטן.';
-  if (wpMe > 45) return 'העמדה שקולה: לאף צד אין יתרון של ממש.';
-  if (wpMe > 35) return kid ? 'ליריב קצת יותר טוב. אפשר להילחם!' : 'ליריב יתרון קטן.';
-  if (wpMe > 10) return kid ? 'ליריב יותר טוב. חפש איך להגן ולהחזיר כלים.' : 'ליריב יתרון ברור.';
-  return kid ? 'ליריב יתרון גדול. נסה להגן ככל האפשר ולחפש הזדמנויות.' : 'ליריב יתרון גדול.';
 }

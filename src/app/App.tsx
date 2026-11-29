@@ -4,6 +4,7 @@ import { useSettings } from './settings';
 import { Home } from '../ui/screens/Home';
 import { BoardLab } from '../ui/screens/BoardLab';
 import { Play } from '../ui/screens/Play';
+import { Review } from '../ui/screens/Review';
 import { CourseScreen } from '../ui/screens/CourseScreen';
 import { LessonScreen } from '../ui/screens/LessonScreen';
 import { Settings } from '../ui/screens/Settings';
@@ -39,6 +40,7 @@ export function App() {
         {route.name === 'home' && <Home />}
         {route.name === 'board' && <BoardLab />}
         {route.name === 'play' && <Play />}
+        {route.name === 'review' && <Review />}
         {route.name === 'course' && <CourseScreen id={route.id} />}
         {route.name === 'lesson' && <LessonScreen id={route.id} step={route.step} />}
         {route.name === 'settings' && <Settings />}
