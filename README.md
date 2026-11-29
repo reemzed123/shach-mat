@@ -8,7 +8,9 @@
 ```bash
 npm install
 npm run dev        # שרת פיתוח
-npm test           # בדיקות יחידה (חוקי משחק, ניווט, תוכן)
+npm test           # בדיקות יחידה: חוקי משחק, תוכן השיעורים, המורה, ההתקדמות
+npm run e2e        # בדיקות דפדפן (Playwright): כל המסכים, במחשב ובטלפון, במצב בהיר וכהה
+npm run verify:engine  # Stockfish מוודא שכל משימת "שחק מול המחשב" ניתנת להשגה
 npm run build      # בנייה לתיקיית dist (אתר סטטי)
 npm run preview    # הצגת הבנייה מקומית
 ```
@@ -34,3 +36,12 @@ tests/         בדיקות Vitest
 ## רישיון
 
 GPL-3.0-or-later. ראו `LICENSE` ו-`THIRD_PARTY_LICENSES.md`.
+
+## פרסום
+
+כל דחיפה ל-`main` מריצה ב-GitHub Actions את בדיקות היחידה ואת בדיקות הדפדפן, בונה את האתר ומפרסמת אותו ב-GitHub Pages
+(הגדרה חד-פעמית: Settings ← Pages ← Source: GitHub Actions).
+
+## הוספת תוכן
+
+ראו `docs/content-guide.md`. שיעור חדש הוא קובץ נתונים אחד, והבדיקות האוטומטיות מוודאות שכל עמדה, מהלך וטענה בו נכונים.

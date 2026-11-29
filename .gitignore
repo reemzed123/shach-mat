@@ -3,3 +3,5 @@ dist
 *.log
 .DS_Store
 public/engine
+test-results
+playwright-report

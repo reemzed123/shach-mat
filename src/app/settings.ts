@@ -12,6 +12,7 @@ export interface Settings {
   coordinates: boolean;
   colorScheme: ColorScheme;
   speech: boolean;
+  sound: boolean;
   speechRate: number;
   set: (patch: Partial<Omit<Settings, 'set'>>) => void;
 }
@@ -28,8 +29,9 @@ export const useSettings = create<Settings>()(persist(
     coordinates: true,
     colorScheme: 'system',
     speech: true,
+    sound: true,
     speechRate: 0.9,
     set: patch => set(patch),
   }),
-  { name: 'chess-academy.settings', storage: safeStorage, version: 2, migrate: s => ({ pieceSet: 'celtic', ...(s as object) }) as Settings },
+  { name: 'chess-academy.settings', storage: safeStorage, version: 3, migrate: s => ({ pieceSet: 'celtic', sound: true, ...(s as object) }) as Settings },
 ));

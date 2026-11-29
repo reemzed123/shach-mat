@@ -21,6 +21,8 @@ import { PIECE_NAME_HE } from '../../core/chess/notation';
 import { FILES_HE } from '../../core/chess/hebrew';
 import { pieceUrl, usePieceSetCss, type PieceSetId } from './pieceSets';
 import type { BoardMarks } from '../../core/chess/marks';
+import { playSound } from '../../platform/sound';
+import { useSettings } from '../../app/settings';
 
 export type BoardColor = 'white' | 'black';
 export type Promo = 'q' | 'r' | 'b' | 'n';
@@ -72,6 +74,16 @@ export function Board(props: BoardProps) {
   latest.current = props;
   const [promo, setPromo] = useState<{ from: string; to: string } | null>(null);
   const pieceSet = props.pieceSet ?? 'celtic';
+  const soundOn = useSettings(s => s.sound);
+  const prevFen = useRef(props.fen);
+  // a sound when a move appears on the board (not on first render or when the board is reset)
+  useEffect(() => {
+    const before = prevFen.current;
+    prevFen.current = props.fen;
+    if (!soundOn || !props.lastMove || before === props.fen) return;
+    const count = (f: string) => f.split(' ')[0].replace(/[^a-zA-Z]/g, '').length;
+    playSound(props.check ? 'check' : count(props.fen) < count(before) ? 'capture' : 'move');
+  }, [props.fen]); // eslint-disable-line react-hooks/exhaustive-deps
   usePieceSetCss(pieceSet);
 
   const config = (p: BoardProps): Config => {

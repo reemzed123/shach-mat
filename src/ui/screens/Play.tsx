@@ -9,6 +9,7 @@ import { useGame } from '../board/useGame';
 import { MoveList } from '../components/MoveList';
 import { Icon } from '../components/Icon';
 import { RichText } from '../components/RichText';
+import { MoveInput } from '../components/MoveInput';
 import { GameSession } from '../../core/chess/game';
 import { COLOR_NAME_HE, PIECE_NAME_HE, resultText } from '../../core/chess/notation';
 import { LAB_POSITIONS } from '../../content/labPositions';
@@ -373,6 +374,8 @@ function GameScreen({ setup, initialMoves, onNew }: { setup: GameSetup; initialM
           </div>
         )}
 
+        <MoveInput position={() => game.position()} disabled={over || paused || !userTurn || viewingPast || thinking || hold || reviewing}
+          onMove={m => { void onMove(m.from, m.to, m.promotion as Promo | undefined); }} />
         <div className="action-row">
           {setup.teacher && <button className="btn" onClick={hint} disabled={over || !userTurn || thinking || paused || viewingPast || hold || reviewing}>💡 רמז</button>}
           {setup.teacher && <button className="btn" onClick={explain} disabled={thinking || paused || hold || reviewing}>🔎 מה קורה בעמדה?</button>}

@@ -8,6 +8,8 @@ import { Board, type BoardMarks, type Promo } from '../board/Board';
 import { RichText } from '../components/RichText';
 import { useSettings } from '../../app/settings';
 import { speak, stopSpeaking } from '../../platform/speech';
+import { playSound } from '../../platform/sound';
+import { MoveInput } from '../components/MoveInput';
 import { richTextToSpeech } from '../../core/chess/richTextSpeech';
 import type { LevelId } from '../../core/engine/strength';
 import { chooseEngineMove } from '../../core/engine/strength';
@@ -69,6 +71,11 @@ interface FrameProps {
 export function StepFrame({ level, title, text, board, feedback, children, footer }: FrameProps) {
   const settings = useSettings();
   const say = useSpeech(text, level <= 2);
+  const soundOn = settings.sound;
+  useEffect(() => {
+    if (!soundOn || !feedback) return;
+    if (feedback.kind === 'ok') playSound('success'); else if (feedback.kind === 'error') playSound('error');
+  }, [feedback?.text]); // eslint-disable-line react-hooks/exhaustive-deps
   const sayFeedback = useSpeech(feedback?.text ?? '', level <= 2);
   return (
     <div className={board ? 'study-layout' : 'study-layout no-board'}>
@@ -285,6 +292,7 @@ export function MovesView({ step, level, onDone, onMistake, onSolutionShown, foo
       }}>
       {step.line.length > 1 && <p className="task-hint">מהלך {Math.min(plyIdx + 1, step.line.length)} מתוך {step.line.length}</p>}
       {!done && <button className="btn" onClick={hint} disabled={busy}>💡 רמז</button>}
+      {!done && level >= 3 && <MoveInput position={() => loadPosition(pos.fen())} disabled={busy} onMove={m => { void onMove(m.from, m.to, m.promotion as Promo | undefined); }} />}
     </StepFrame>
   );
 }

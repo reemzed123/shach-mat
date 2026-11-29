@@ -83,6 +83,14 @@ export function Settings() {
       </section>
 
       <section className="card">
+        <h2>צלילים</h2>
+        <label className="toggle">
+          <input type="checkbox" checked={s.sound} onChange={e => s.set({ sound: e.target.checked })} />
+          צליל כשמזיזים כלי, וצליל הצלחה בתרגילים
+        </label>
+      </section>
+
+      <section className="card">
         <h2>גיבוי ההתקדמות</h2>
         <p className="muted">ההתקדמות נשמרת רק במכשיר הזה. כדי להעביר אותה למכשיר אחר, או לשמור עותק, צור קובץ גיבוי.</p>
         <div className="field-row">

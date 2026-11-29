@@ -1,20 +1,22 @@
-import { useEffect } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { href, useRoute } from './router';
 import { useSettings } from './settings';
 import { Home } from '../ui/screens/Home';
-import { BoardLab } from '../ui/screens/BoardLab';
-import { Play } from '../ui/screens/Play';
-import { Review } from '../ui/screens/Review';
-import { ProgressScreen } from '../ui/screens/ProgressScreen';
-import { DailyScreen } from '../ui/screens/DailyScreen';
-import { PlacementScreen } from '../ui/screens/PlacementScreen';
 import { AchievementToasts } from '../ui/components/AchievementToasts';
-import { CourseScreen } from '../ui/screens/CourseScreen';
-import { LessonScreen } from '../ui/screens/LessonScreen';
-import { Settings } from '../ui/screens/Settings';
-import { About } from '../ui/screens/About';
 import { Icon } from '../ui/components/Icon';
 import { pieceUrl } from '../ui/board/pieceSets';
+
+// screens are loaded on demand; the home screen ships in the main bundle
+const BoardLab = lazy(() => import('../ui/screens/BoardLab').then(m => ({ default: m.BoardLab })));
+const Play = lazy(() => import('../ui/screens/Play').then(m => ({ default: m.Play })));
+const Review = lazy(() => import('../ui/screens/Review').then(m => ({ default: m.Review })));
+const ProgressScreen = lazy(() => import('../ui/screens/ProgressScreen').then(m => ({ default: m.ProgressScreen })));
+const DailyScreen = lazy(() => import('../ui/screens/DailyScreen').then(m => ({ default: m.DailyScreen })));
+const PlacementScreen = lazy(() => import('../ui/screens/PlacementScreen').then(m => ({ default: m.PlacementScreen })));
+const CourseScreen = lazy(() => import('../ui/screens/CourseScreen').then(m => ({ default: m.CourseScreen })));
+const LessonScreen = lazy(() => import('../ui/screens/LessonScreen').then(m => ({ default: m.LessonScreen })));
+const Settings = lazy(() => import('../ui/screens/Settings').then(m => ({ default: m.Settings })));
+const About = lazy(() => import('../ui/screens/About').then(m => ({ default: m.About })));
 
 export function App() {
   const route = useRoute();
@@ -42,6 +44,7 @@ export function App() {
         </nav>
       </header>
       <main className={`main${isLesson ? ' main-lesson' : ''}`}>
+        <Suspense fallback={<p className="muted loading" role="status">טוען…</p>}>
         {route.name === 'home' && <Home />}
         {route.name === 'board' && <BoardLab />}
         {route.name === 'play' && <Play />}
@@ -53,6 +56,7 @@ export function App() {
         {route.name === 'lesson' && <LessonScreen id={route.id} step={route.step} />}
         {route.name === 'settings' && <Settings />}
         {route.name === 'about' && <About />}
+        </Suspense>
       </main>
       <AchievementToasts />
     </div>

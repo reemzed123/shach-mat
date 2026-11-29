@@ -12,6 +12,7 @@ import { COLOR_NAME_HE, resultText } from '../../core/chess/notation';
 import { LAB_POSITIONS } from '../../content/labPositions';
 import { useSettings } from '../../app/settings';
 import { RichText } from '../components/RichText';
+import { MoveInput } from '../components/MoveInput';
 
 export function BoardLab() {
   const { game, view, act, replace } = useGame();
@@ -116,6 +117,7 @@ export function BoardLab() {
         </div>
 
         {message && <p className={`msg msg-${message.kind}`} role="alert">{message.text}</p>}
+        <MoveInput position={() => game.position()} disabled={over} onMove={m => onMove(m.from, m.to, m.promotion as Promo | undefined)} />
 
         <div className="panel-block grow">
           <h2 className="panel-title">מהלכים</h2>

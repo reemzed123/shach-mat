@@ -12,7 +12,8 @@
     "typecheck": "tsc -b",
     "predev": "node scripts/copy-engine.mjs",
     "prebuild": "node scripts/copy-engine.mjs",
-    "verify:engine": "SLOW=1 vitest run"
+    "verify:engine": "SLOW=1 vitest run",
+    "e2e": "playwright test --trace off"
   },
   "dependencies": {
     "@fontsource-variable/heebo": "^5.3.0",
@@ -24,6 +25,7 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.63.0",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
