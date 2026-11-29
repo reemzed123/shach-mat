@@ -6,7 +6,10 @@ test('first lesson end to end: squares, choice, completion, stars, achievement',
   await fresh(page, '#/lesson/basics.board');
   const next = () => page.locator('.lesson-footer .btn-primary').click();
   for (let i = 0; i < 4; i++) await next();
+  await expect(page.locator('.lesson-text')).toContainText('ד5');
   await clickSquare(page, 'd5'); await next();
+  await expect(page.locator('.lesson-text')).toContainText('א1');
+  await expect(page.locator('.lesson-text')).not.toContainText('{');
   await clickSquare(page, 'a1'); await clickSquare(page, 'h8'); await next();
   await next();
   await page.locator('.choice').filter({ hasText: 'שורה 2' }).click(); await next();
