@@ -347,3 +347,7 @@ label.btn { cursor: pointer; }
 /* moves inside running text wrap together with the punctuation that follows */
 .san { display: inline; white-space: nowrap; }
 .san .piece-icon { vertical-align: -0.28em; }
+.toast-info { border-color: var(--accent); }
+.toast .icon-btn { min-height: 32px; min-width: 32px; padding: 2px; margin-inline-start: auto; }
+.voice-diag { margin-top: 10px; font-size: .9rem; }
+.voice-diag ul { margin: 6px 0 0; padding-inline-start: 1.2em; max-height: 180px; overflow: auto; }

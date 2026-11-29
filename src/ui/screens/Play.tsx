@@ -295,9 +295,9 @@ function GameScreen({ setup, initialMoves, onNew }: { setup: GameSetup; initialM
     setNote({ title: 'מה קורה בעמדה?', lines: d.lines, marks: d.marks, tone: 'info' });
   };
 
-  const sayNote = (n: TeacherNote) => speak(richTextToSpeech(n.title + '. ' + n.lines.join(' ')), settings.speechRate);
-  useEffect(() => { if (moveNote && moveNote.lines.length && settings.speech && setup.level <= 2) sayNote(moveNote); }, [moveNote]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (note && settings.speech && setup.level <= 2 && !note.lines.includes('חושב…') && !note.lines.includes('בודק…')) sayNote(note); }, [note]); // eslint-disable-line react-hooks/exhaustive-deps
+  const sayNote = (n: TeacherNote, quiet = false) => { void speak(richTextToSpeech(n.title + '. ' + n.lines.join(' ')), settings.speechRate, { quiet }); };
+  useEffect(() => { if (moveNote && moveNote.lines.length && settings.speech && setup.level <= 2) sayNote(moveNote, true); }, [moveNote]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (note && settings.speech && setup.level <= 2 && !note.lines.includes('חושב…') && !note.lines.includes('בודק…')) sayNote(note, true); }, [note]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => { stopSpeaking(); engine.stop(); }, [engine]);
 
   const status = useMemo(() => {

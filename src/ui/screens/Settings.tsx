@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useSettings, type BoardTheme, type ColorScheme } from '../../app/settings';
-import { getHebrewVoices, speak, speechSupported, type VoiceInfo } from '../../platform/speech';
+import { SPEAK_MESSAGE, getHebrewVoices, speak, speechSupported, type VoiceInfo } from '../../platform/speech';
 import { Board } from '../board/Board';
 import { PIECE_SETS, pieceUrl } from '../board/pieceSets';
 import { exportProgress, useProgress } from '../../core/progress/store';
@@ -37,8 +37,10 @@ export function Settings() {
   };
 
   const testVoice = async () => {
-    const ok = await speak('שלום! אני המורה שלך לשחמט. בוא נלמד יחד איך זז הפרש.', s.speechRate);
-    setSpeechMsg(ok ? '' : 'לא נמצא במכשיר הזה קול בעברית. ההסברים יוצגו כטקסט בלבד.');
+    setSpeechMsg('');
+    const r = await speak('שלום! אני המורה שלך לשחמט. בוא נלמד יחד איך זז הפרש.', s.speechRate, { quiet: true });
+    setSpeechMsg(r === 'ok' ? '' : SPEAK_MESSAGE[r]);
+    setVoice(await getHebrewVoices());
   };
 
   return (
@@ -118,7 +120,15 @@ export function Settings() {
                 ? `נמצא קול בעברית: ${voice.voice!.name}${voice.voice!.localService ? ' (פועל גם ללא אינטרנט)' : ' (ייתכן שדורש אינטרנט)'}`
                 : 'לא נמצא קול בעברית במכשיר הזה.'}
             </p>
-            <button className="btn" onClick={testVoice} disabled={!voice?.available}>השמע דוגמה</button>
+            <button className="btn" onClick={testVoice}>השמע דוגמה</button>
+            {voice && (
+              <details className="voice-diag">
+                <summary>פרטים טכניים: הקולות שנמצאו במכשיר ({voice.all.length})</summary>
+                {voice.all.length === 0 ? <p className="muted">הדפדפן לא החזיר אף קול.</p> : (
+                  <ul dir="ltr">{voice.all.map(v => <li key={v.voiceURI}>{v.name} · {v.lang}{v.localService ? ' · offline' : ''}{voice.voices.includes(v) ? ' ✓ Hebrew' : ''}</li>)}</ul>
+                )}
+              </details>
+            )}
             {speechMsg && <p className="msg msg-error">{speechMsg}</p>}
           </>
         )}

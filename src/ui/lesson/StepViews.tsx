@@ -50,9 +50,10 @@ const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 
 function useSpeech(text: string, auto: boolean) {
   const { speech, speechRate } = useSettings();
-  const say = () => speak(richTextToSpeech(text), speechRate);
+  const say = () => { void speak(richTextToSpeech(text), speechRate); };
   useEffect(() => {
-    if (speech && auto && text) say();
+    // automatic reading stays quiet on failure; pressing 🔊 always reports a problem
+    if (speech && auto && text) void speak(richTextToSpeech(text), speechRate, { quiet: true });
     return () => stopSpeaking();
   }, [text]); // eslint-disable-line react-hooks/exhaustive-deps
   return speech ? say : undefined;

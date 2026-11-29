@@ -80,3 +80,11 @@ test('discovered attack lesson: the bishop move with check wins the queen', asyn
   await drag(page, 'e1', 'e7');
   await expect(page.locator('.feedback')).toContainText('זכית במלכה');
 });
+
+test('pressing the speaker never fails silently', async ({ page }) => {
+  await fresh(page, '#/lesson/basics.board');
+  await page.getByRole('button', { name: 'הקרא' }).first().click();
+  // the test browser has no Hebrew voice (or blocks speech): a notice must explain it
+  await expect(page.locator('.toast-info')).toBeVisible({ timeout: 6000 });
+  await expect(page.locator('.toast-info')).toContainText(/קול בעברית|חוסם|לא התחילה|אינו תומך/);
+});

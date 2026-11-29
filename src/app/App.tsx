@@ -3,6 +3,7 @@ import { href, useRoute } from './router';
 import { useSettings } from './settings';
 import { Home } from '../ui/screens/Home';
 import { AchievementToasts } from '../ui/components/AchievementToasts';
+import { SpeechNotice } from '../ui/components/SpeechNotice';
 import { Icon } from '../ui/components/Icon';
 import { pieceUrl } from '../ui/board/pieceSets';
 
@@ -59,6 +60,7 @@ export function App() {
         </Suspense>
       </main>
       <AchievementToasts />
+      <SpeechNotice />
     </div>
   );
 }
