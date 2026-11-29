@@ -2,7 +2,8 @@ import { expect, test } from '@playwright/test';
 import { noHorizontalScroll, watchErrors } from './helpers';
 
 const ROUTES = ['#/', '#/board', '#/play', '#/review', '#/progress', '#/settings', '#/about', '#/learn/basics', '#/learn/scenarios',
-  '#/lesson/basics.board', '#/lesson/thinking.plan/1', '#/lesson/openings.italian/5', '#/daily', '#/placement'];
+  '#/lesson/basics.board', '#/lesson/thinking.plan/1', '#/lesson/openings.italian/5', '#/daily', '#/placement',
+  '#/learn/openings', '#/learn/tactics', '#/lesson/openings.sicilian/5', '#/lesson/tactics.discovered/1'];
 
 /** WCAG contrast ratio between two CSS colours. */
 const contrastScript = () => {

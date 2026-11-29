@@ -29,6 +29,7 @@ export type Finding =
   | { kind: 'allows-mate'; mateIn: number; line: string[] }
   | { kind: 'hanging'; piece: PieceSymbol; square: Square; cause: 'moved-piece' | 'removed-defender' | 'ignored-threat' | 'left-undefended'; capture: string; defenderFrom?: Square }
   | { kind: 'allows-fork'; forker: PieceSymbol; square: Square; targets: Square[]; reply: string }
+  | { kind: 'allows-discovered'; reply: string; revealer: Square; target: Square; targetPiece: PieceSymbol }
   | { kind: 'loses-material'; amount: number; line: string[] }
   // missed opportunities
   | { kind: 'missed-mate'; mateIn: number; move: string }
@@ -187,7 +188,9 @@ export function classifyMove(input: ClassifyInput): MoveReview {
         mistakes.push({ kind: 'hanging', piece: r.captured, square: target, cause, capture: r.san, defenderFrom });
       } else {
         const targets = forkTargets(reply, r.to);
+        const disc = discoveredTarget(after, reply, r.from, r.to, mover);
         if (targets.length >= 2) mistakes.push({ kind: 'allows-fork', forker: r.piece, square: r.to, targets, reply: r.san });
+        else if (disc) mistakes.push({ kind: 'allows-discovered', reply: r.san, revealer: disc.revealer, target: disc.target, targetPiece: disc.piece });
         else mistakes.push({ kind: 'loses-material', amount: -swing, line: toSanLine(fenAfter, replyLine.pv, 4) });
       }
     }
@@ -203,12 +206,28 @@ export function classifyMove(input: ClassifyInput): MoveReview {
 
   if (wpBefore >= 70 && wpAfter <= 60) mistakes.push({ kind: 'gave-up-advantage', fromWp: wpBefore, toWp: wpAfter });
 
-  const tactical = mistakes.some(f => ['allows-mate', 'hanging', 'allows-fork', 'loses-material', 'missed-mate', 'missed-material'].includes(f.kind));
+  const tactical = mistakes.some(f => ['allows-mate', 'hanging', 'allows-fork', 'allows-discovered', 'loses-material', 'missed-mate', 'missed-material'].includes(f.kind));
   if (!tactical) mistakes.push({ kind: 'positional', facts: positionalFacts(fenBefore, fenAfter, move, input.moverHistory ?? []) });
 
   // mistakes first, then whatever good facts remain relevant (e.g. "it was a check, but…")
   review.findings = [...mistakes, ...findings.filter(f => f.kind === 'check' || f.kind === 'wins-material')];
   return review;
+}
+
+/**
+ * Discovered attack: after the opponent's move from `from` to `to`, a DIFFERENT opponent piece now
+ * attacks a valuable piece of `victim` (or its king) that it did not attack before the move.
+ */
+export function discoveredTarget(before: Chess, after: Chess, from: Square, to: Square, victim: Color): { revealer: Square; target: Square; piece: PieceSymbol } | null {
+  const attackerColor = opp(victim);
+  for (const row of after.board()) for (const cell of row) {
+    if (!cell || cell.color !== victim || (cell.type !== 'k' && PIECE_VALUE[cell.type] < 3)) continue;
+    const now = after.attackers(cell.square, attackerColor).filter(s => s !== to);
+    const was = before.attackers(cell.square, attackerColor);
+    const revealer = now.find(s => !was.includes(s) && s !== from);
+    if (revealer) return { revealer, target: cell.square, piece: cell.type };
+  }
+  return null;
 }
 
 /** Concrete positional changes caused by the move. Returns [{fact:'unclear'}] when none is found. */

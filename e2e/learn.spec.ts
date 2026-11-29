@@ -60,3 +60,20 @@ test('promotion inside a lesson uses the piece picker', async ({ page }) => {
   await page.getByRole('button', { name: 'מלכה' }).click();
   await expect(page.locator('.feedback')).toContainText('מלכה חדשה');
 });
+
+test('an opening played as Black: the board is flipped and the practice line works', async ({ page }) => {
+  await fresh(page, '#/lesson/openings.sicilian/6');
+  await page.waitForSelector('cg-board piece');
+  expect(await page.locator('.cg-wrap').getAttribute('class')).toContain('orientation-black');
+  await drag(page, 'c7', 'c5');
+  await expect(page.locator('.board-wrap')).toHaveAttribute('data-fen', /^rnbqkbnr\/pp1ppppp\/8\/2p5\/4P3\/5N2/, { timeout: 5000 });
+});
+
+test('discovered attack lesson: the bishop move with check wins the queen', async ({ page }) => {
+  await fresh(page, '#/lesson/tactics.discovered/1');
+  await page.waitForSelector('cg-board piece');
+  await drag(page, 'e4', 'd5');
+  await page.waitForTimeout(1600);
+  await drag(page, 'e1', 'e7');
+  await expect(page.locator('.feedback')).toContainText('זכית במלכה');
+});

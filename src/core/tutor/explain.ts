@@ -63,7 +63,7 @@ export function explainReview(r: MoveReview, level: LevelId): Explanation {
     lines.push(`מדויק עוד יותר: ${mv(me, r.best.san)}.`);
   }
   // the opponent's best continuation tells the whole story (e.g. a pawn grab that ends in mate)
-  const tactical = r.findings.some(f => ['hanging', 'allows-fork', 'allows-mate', 'loses-material'].includes(f.kind));
+  const tactical = r.findings.some(f => ['hanging', 'allows-fork', 'allows-discovered', 'allows-mate', 'loses-material'].includes(f.kind));
   if ((r.quality === 'mistake' || r.quality === 'blunder') && tactical && b !== 'k' && r.reply && r.reply.line.length >= 3
     && !r.findings.some(f => f.kind === 'allows-mate' || f.kind === 'loses-material')) {
     lines.push(`ההמשך הצפוי: ${line(them, r.reply.line.slice(0, 5))}.`);
@@ -110,6 +110,12 @@ function sentence(f: Finding, r: MoveReview, b: 'k' | 'm' | 'a', me: Color, them
       return b === 'k'
         ? `היריב יכול לשחק ${mv(them, f.reply)}: ${the(f.forker)} יתקוף ${f.targets.length === 2 ? 'שני כלים' : `${f.targets.length} כלים`} שלך בבת אחת. זה **מזלג**!`
         : `המהלך מאפשר מזלג: ${mv(them, f.reply)} תוקף את ${f.targets.map(t => `{${t}}`).join(' ואת ')}.`;
+
+    case 'allows-discovered':
+      marks.arrows!.push({ from: f.revealer, to: f.target, color: 'red' });
+      return b === 'k'
+        ? `היריב יכול לשחק ${mv(them, f.reply)}: כלי אחד זז, והכלי שמאחוריו תוקף את ${the(f.targetPiece)} שלך. זה **גילוי התקפה**!`
+        : `המהלך מאפשר גילוי התקפה: אחרי ${mv(them, f.reply)} הכלי ב-{${f.revealer}} תוקף את {${f.target}}.`;
 
     case 'loses-material':
       return b === 'k'

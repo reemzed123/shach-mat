@@ -374,3 +374,72 @@ describe('factual claims – phase 5 content', () => {
     c.move('Ng5'); expect(c.move('Qxg5').captured).toBe('n');
   });
 });
+
+describe('factual claims – openings and tactics expansion', () => {
+  const mateIn1 = (c: Chess) => c.moves().filter(m => { const x = new Chess(c.fen()); x.move(m); return x.isCheckmate(); });
+  const forcesMateIn2 = (fen: string, first: string) => {
+    const c = new Chess(fen); c.move(first);
+    return c.moves().every(r => { const x = new Chess(c.fen()); x.move(r); return mateIn1(x).length > 0; });
+  };
+  const after = (moves: string) => { const c = new Chess(); for (const m of moves.split(' ')) c.move(m); return c; };
+
+  it('every opening: the practice line is the start of the main line', () => {
+    for (const id of ['italian', 'ruy-lopez', 'queens-gambit', 'sicilian', 'french', 'caro-kann']) {
+      const lesson = getLesson(`openings.${id}`)!;
+      const main = (lesson.steps[1] as Extract<Step, { type: 'demo' }>).moves.map(m => m.san);
+      const practice = lesson.steps.find(s => s.type === 'moves') as MovesStep;
+      const offset = practice.fen.split(' ')[1] === 'b' ? 1 : 0; // Black practices from 1.e4
+      const seq = practice.line.flatMap(p => [p.accept![0], ...(p.reply ? [p.reply] : [])]);
+      expect(seq.slice(0, main.length - offset), id).toEqual(main.slice(offset, offset + seq.length));
+    }
+  });
+  it('ruy lopez: after the exchange, Nxe5 is met by Qd4 hitting e5 and e4', () => {
+    const c = after('e4 e5 Nf3 Nc6 Bb5 a6 Bxc6 dxc6 Nxe5 Qd4');
+    expect(c.attackers('e5', 'b')).toContain('d4');
+    expect(c.attackers('e4', 'b')).toContain('d4');
+  });
+  it("queen's gambit: in the trap line Qf3 attacks the rook on a8", () => {
+    const c = after('d4 d5 c4 dxc4 e3 b5 a4 c6 axb5 cxb5 Qf3');
+    expect(c.attackers('a8', 'w')).toContain('f3');
+  });
+  it('sicilian: c5 controls d4; in the plan, g5 drops a pawn to Bxg5', () => {
+    expect(after('e4 c5').attackers('d4', 'b')).toContain('c5');
+    const c = after('e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6 Be2 g5');
+    expect(c.move('Bxg5').captured).toBe('p');
+  });
+  it("french: e6 blocks the c8 bishop's long diagonal; f8 bishop is free; caro: Bf5 hits the e4 knight", () => {
+    const f = new Chess(after('e4 e6 d4 d5').fen().replace(' w ', ' b ')); // look at Black's pieces
+    expect(f.get('e6')).toEqual({ type: 'p', color: 'b' });
+    expect(f.moves({ square: 'c8' })).toEqual(['Bd7']);
+    expect(f.moves({ square: 'f8' }).length).toBeGreaterThan(3);
+    const k = after('e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5');
+    expect(k.attackers('e4', 'b')).toContain('f5');
+  });
+  it('discovered attack: Bd5/Bh7 give check, Bf5/Bc6 do not; Rxe7 then wins the queen', () => {
+    const fen = step('tactics.discovered', 1, 'moves').fen;
+    for (const [m, check] of [['Bd5', true], ['Bh7', true], ['Bf5', false], ['Bc6', false]] as const) {
+      const c = new Chess(fen); c.move(m); expect(c.inCheck(), m).toBe(check);
+      if (check) { c.move('Kh8'); expect(c.move('Rxe7').captured).toBe('q'); }
+    }
+  });
+  it('double check: knight and rook both give check', () => {
+    const s = step('tactics.discovered', 3, 'squares');
+    expect(new Chess(s.fen).attackers('e8', 'w').sort()).toEqual([...s.answer].sort());
+  });
+  it('remove the defender: Bxf6 forces mate in two; Qxh7 is answered by Nxh7', () => {
+    const fen = step('tactics.remove-defender', 1, 'moves').fen;
+    expect(forcesMateIn2(fen, 'Bxf6')).toBe(true);
+    expect(new Chess(fen).moves().filter(m => m !== 'Bxf6' && forcesMateIn2(fen, m))).toEqual([]); // the only solution
+    const c = new Chess(fen); c.move('Qxh7'); expect(c.isCheckmate()).toBe(false); expect(c.move('Nxh7').captured).toBe('q');
+    const d = new Chess(step('tactics.remove-defender', 2, 'choice').fen!); d.move('Rxd8'); expect(d.isCheckmate()).toBe(true);
+  });
+  it('mixed practice: each first move does what the text says', () => {
+    const p = (i: number) => new Chess(step('tactics.practice-mixed', i, 'moves').fen);
+    let c = p(1); c.move('Qd5'); expect(c.inCheck()).toBe(true); expect(c.attackers('a8', 'w')).toContain('d5');
+    c = p(2); c.move('Re1'); expect(c.moves({ square: 'e5' }).every(m => /e[1-7]/.test(m.replace(/[+#x]/g, '').slice(-2)))).toBe(true);
+    c = p(3); c.move('Bd3'); expect(c.inCheck()).toBe(true); expect(c.attackers('a6', 'w')).toContain('d3');
+    c = p(3); c.move('Bc6'); expect(c.attackers('e8', 'w').length).toBe(2); expect(c.attackers('a6', 'w')).toEqual([]);
+    c = p(4); c.move('Nc7'); expect(c.inCheck()).toBe(true); expect(c.attackers('a8', 'w')).toContain('c7');
+    c = p(5); c.move('Ra5'); expect(c.inCheck()).toBe(true);
+  });
+});

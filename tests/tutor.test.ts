@@ -91,6 +91,16 @@ describe('classifier', () => {
     expect(r.findings[0]).toMatchObject({ kind: 'allows-fork', square: 'f2' });
   });
 
+  it('allowed a discovered attack', () => {
+    // The black bishop d5 hides the rook d8 (protected by its king). White ignores it (a3); ...Bc4 uncovers Rd8 on the queen.
+    const fen = '3rk3/8/8/3b4/8/8/P7/3Q2K1 w - - 0 1';
+    const check = new Chess(fen); check.move('a3'); check.move('Bc4');
+    expect(check.attackers('d1', 'b')).toContain('d8');
+    const r = review(fen, 'a3', [L(['d1d5'], { cp: 0 })], [L(['d5c4', 'd1d8', 'e8d8'], { cp: 600 })]);
+    expect(r.findings).toContainEqual(expect.objectContaining({ kind: 'allows-discovered', revealer: 'd8', target: 'd1', targetPiece: 'q' }));
+    expect(explainReview(r, 1).lines.join(' ')).toContain('גילוי התקפה');
+  });
+
   it('good move that creates a threat', () => {
     const r = review('4k3/8/8/n7/8/8/8/1R2K3 w - - 0 1', 'Rb5', [L(['b1b5'], { cp: 100 })], [L(['a5c6'], { cp: -100 })]);
     expect(r.quality).toBe('best');

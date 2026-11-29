@@ -197,11 +197,13 @@ function Recommendations({ reviews }: { reviews: MoveReview[] }) {
   const hanging = count(f => f.kind === 'hanging');
   const threats = count(f => f.kind === 'hanging' && f.cause === 'ignored-threat') + count(f => f.kind === 'allows-mate');
   const forks = count(f => f.kind === 'allows-fork');
+  const discovered = count(f => f.kind === 'allows-discovered');
   const missed = count(f => f.kind === 'missed-material' || f.kind === 'missed-mate');
   const positional = count(f => f.kind === 'positional' && f.facts.some(x => x.fact !== 'unclear'));
   if (threats >= 1) recs.push({ text: `${times(threats)} לא שמת לב למה שהיריב מאיים. לפני כל מהלך, שאל: "מה היריב רוצה לעשות?"`, lesson: 'thinking.threats' });
   if (hanging >= 1 && hanging > threats) recs.push({ text: `${times(hanging)} נשאר כלי בלי הגנה. לפני שמזיזים, בודקים: האם הכלי שלי יהיה בטוח במשבצת החדשה?`, lesson: 'thinking.candidates' });
   if (forks >= 1) recs.push({ text: 'היריב יכול היה לעשות מזלג. כדאי לתרגל לזהות מזלגות.', lesson: 'tactics.fork' });
+  if (discovered >= 1) recs.push({ text: 'היריב יכול היה לגלות התקפה: כלי שזז וחושף כלי שמאחוריו. כדאי לתרגל את הנושא.', lesson: 'tactics.discovered' });
   if (missed >= 1) recs.push({ text: `${times(missed)} הוחמצה הזדמנות לזכות בחומר או לתת מט. בכל מהלך בדוק: שחים, אכילות ואיומים.`, lesson: 'thinking.candidates' });
   if (positional >= 2) recs.push({ text: 'היו כמה מהלכים שהחלישו את העמדה (רגלים חלשים, מלך במרכז, כלים שלא יצאו). בפתיחה: לפתח כלים ולהצריח מוקדם.' });
   if (!recs.length) recs.push({ text: 'משחק נקי! לא נמצאו טעויות חוזרות. המשך לשחק מול רמה גבוהה יותר.' });

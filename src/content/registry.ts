@@ -27,6 +27,14 @@ import { tacticsMate2 } from './lessons/tactics-mate2';
 import { practiceMate1 } from './lessons/practice-mate1';
 import { openingItalian } from './lessons/opening-italian';
 import { SCENARIOS } from './lessons/scenarios';
+import { tacticsDiscovered } from './lessons/tactics-discovered';
+import { tacticsRemoveDefender } from './lessons/tactics-remove-defender';
+import { practiceTactics } from './lessons/practice-tactics';
+import { openingRuy } from './lessons/opening-ruy';
+import { openingQueensGambit } from './lessons/opening-queens-gambit';
+import { openingSicilian } from './lessons/opening-sicilian';
+import { openingFrench } from './lessons/opening-french';
+import { openingCaroKann } from './lessons/opening-caro-kann';
 
 export const COURSES: Course[] = [
   {
@@ -42,12 +50,12 @@ export const COURSES: Course[] = [
   {
     id: 'tactics', title: 'טקטיקות', icon: 'wB',
     description: 'מזלג, ריתוק, שיפוד ועוד: מהלכים שזוכים בחומר או נותנים מט.',
-    lessons: [practiceMate1, tacticsFork, tacticsPin, tacticsMate2],
+    lessons: [practiceMate1, tacticsFork, tacticsPin, tacticsDiscovered, tacticsRemoveDefender, tacticsMate2, practiceTactics],
   },
   {
     id: 'openings', title: 'פתיחות', icon: 'wQ',
     description: 'הרעיונות שמאחורי מהלכי הפתיחה: מרכז, פיתוח והצרחה. כולל הסתעפויות, תרגול ומשחק מול המחשב.',
-    lessons: [openingItalian],
+    lessons: [openingItalian, openingRuy, openingQueensGambit, openingSicilian, openingFrench, openingCaroKann],
   },
   {
     id: 'scenarios', title: 'תרחישים ועמדות', icon: 'wR',
